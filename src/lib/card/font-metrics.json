@@ -1,0 +1,164 @@
+{
+  "bebas-neue-400": {
+    "ascent": 0.9,
+    "descent": 0.3,
+    "capHeight": 0.7,
+    "name": "Bebas Neue"
+  },
+  "caveat-400": {
+    "ascent": 0.96,
+    "descent": 0.3,
+    "capHeight": 0.61,
+    "name": "Caveat"
+  },
+  "caveat-700": {
+    "ascent": 0.96,
+    "descent": 0.3,
+    "capHeight": 0.61,
+    "name": "Caveat"
+  },
+  "dm-sans-400": {
+    "ascent": 0.992,
+    "descent": 0.31,
+    "capHeight": 0.7,
+    "name": "DM Sans"
+  },
+  "dm-sans-500": {
+    "ascent": 0.992,
+    "descent": 0.31,
+    "capHeight": 0.7,
+    "name": "DM Sans Medium"
+  },
+  "dm-sans-700": {
+    "ascent": 0.992,
+    "descent": 0.31,
+    "capHeight": 0.7,
+    "name": "DM Sans"
+  },
+  "dm-serif-display-400": {
+    "ascent": 1.036,
+    "descent": 0.335,
+    "capHeight": 0.66,
+    "name": "DM Serif Display"
+  },
+  "libre-baskerville-400": {
+    "ascent": 0.97,
+    "descent": 0.27,
+    "capHeight": 0.77,
+    "name": "Libre Baskerville"
+  },
+  "libre-baskerville-700": {
+    "ascent": 0.97,
+    "descent": 0.27,
+    "capHeight": 0.77,
+    "name": "Libre Baskerville"
+  },
+  "lora-400": {
+    "ascent": 1.006,
+    "descent": 0.274,
+    "capHeight": 0.7,
+    "name": "Lora"
+  },
+  "lora-700": {
+    "ascent": 1.006,
+    "descent": 0.274,
+    "capHeight": 0.7,
+    "name": "Lora"
+  },
+  "manrope-400": {
+    "ascent": 1.066,
+    "descent": 0.3,
+    "capHeight": 0.72,
+    "name": "Manrope"
+  },
+  "manrope-600": {
+    "ascent": 1.066,
+    "descent": 0.3,
+    "capHeight": 0.72,
+    "name": "Manrope SemiBold"
+  },
+  "manrope-800": {
+    "ascent": 1.066,
+    "descent": 0.3,
+    "capHeight": 0.72,
+    "name": "Manrope ExtraBold"
+  },
+  "oswald-400": {
+    "ascent": 1.193,
+    "descent": 0.289,
+    "capHeight": 0.81,
+    "name": "Oswald"
+  },
+  "oswald-600": {
+    "ascent": 1.193,
+    "descent": 0.289,
+    "capHeight": 0.81,
+    "name": "Oswald SemiBold"
+  },
+  "outfit-300": {
+    "ascent": 1,
+    "descent": 0.26,
+    "capHeight": 0.688,
+    "name": "Outfit Light"
+  },
+  "outfit-400": {
+    "ascent": 1,
+    "descent": 0.26,
+    "capHeight": 0.694,
+    "name": "Outfit"
+  },
+  "outfit-600": {
+    "ascent": 1,
+    "descent": 0.26,
+    "capHeight": 0.703,
+    "name": "Outfit SemiBold"
+  },
+  "outfit-800": {
+    "ascent": 1,
+    "descent": 0.26,
+    "capHeight": 0.709,
+    "name": "Outfit ExtraBold"
+  },
+  "playfair-display-400": {
+    "ascent": 1.082,
+    "descent": 0.251,
+    "capHeight": 0.708,
+    "name": "Playfair Display"
+  },
+  "playfair-display-700": {
+    "ascent": 1.082,
+    "descent": 0.251,
+    "capHeight": 0.708,
+    "name": "Playfair Display"
+  },
+  "space-grotesk-400": {
+    "ascent": 0.984,
+    "descent": 0.292,
+    "capHeight": 0.7,
+    "name": "Space Grotesk"
+  },
+  "space-grotesk-500": {
+    "ascent": 0.984,
+    "descent": 0.292,
+    "capHeight": 0.7,
+    "name": "Space Grotesk Medium"
+  },
+  "space-grotesk-700": {
+    "ascent": 0.984,
+    "descent": 0.292,
+    "capHeight": 0.7,
+    "name": "Space Grotesk"
+  },
+  "space-mono-400": {
+    "ascent": 1.12,
+    "descent": 0.361,
+    "capHeight": 0.7,
+    "name": "Space Mono"
+  },
+  "space-mono-700": {
+    "ascent": 1.12,
+    "descent": 0.361,
+    "capHeight": 0.7,
+    "name": "Space Mono"
+  }
+}

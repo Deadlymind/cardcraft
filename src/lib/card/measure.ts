@@ -1,0 +1,99 @@
+import { cssFamily, fontKey } from "./fonts";
+import type { Design } from "./types";
+import type { Measure } from "./text";
+
+/**
+ * Text measuring in the browser. Widths come from a hidden SVG <text> element with the same
+ * kerning and ligature settings as the card renderer, so line breaks match what is drawn.
+ */
+
+const BASE = 100;
+const cache = new Map<string, number>();
+const listeners = new Set<() => void>();
+let node: SVGTextElement | null = null;
+let version = 0;
+let hooked = false;
+
+function splitKey(key: string): { id: string; weight: number } {
+  const i = key.lastIndexOf("-");
+  return { id: key.slice(0, i), weight: Number(key.slice(i + 1)) };
+}
+
+function fontSpec(key: string): string {
+  const { id, weight } = splitKey(key);
+  return `${weight} ${BASE}px "${cssFamily(id)}"`;
+}
+
+function bump() {
+  cache.clear();
+  version += 1;
+  for (const l of listeners) l();
+}
+
+function hook() {
+  if (hooked || typeof document === "undefined" || !document.fonts) return;
+  hooked = true;
+  document.fonts.addEventListener("loadingdone", bump);
+}
+
+function ensureNode(): SVGTextElement {
+  if (node && node.isConnected) return node;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", "0");
+  svg.setAttribute("height", "0");
+  svg.setAttribute("aria-hidden", "true");
+  svg.style.cssText = "position:absolute;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none";
+  node = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  node.style.cssText = "font-kerning:none;font-variant-ligatures:none;white-space:pre";
+  svg.appendChild(node);
+  document.body.appendChild(svg);
+  return node;
+}
+
+export const browserMeasure: Measure = (text, key, size) => {
+  if (!text) return 0;
+  hook();
+  const id = `${key}|${text}`;
+  let width = cache.get(id);
+  if (width === undefined) {
+    const { id: family, weight } = splitKey(key);
+    const el = ensureNode();
+    el.setAttribute("font-family", `"${cssFamily(family)}", sans-serif`);
+    el.setAttribute("font-weight", String(weight));
+    el.setAttribute("font-size", String(BASE));
+    el.textContent = text;
+    width = el.getComputedTextLength();
+    // Only remember widths measured with the real font; a fallback font would give wrong breaks.
+    if (document.fonts?.check(fontSpec(key))) cache.set(id, width);
+  }
+  return (width * size) / BASE;
+};
+
+export function subscribeFonts(listener: () => void): () => void {
+  hook();
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function fontsVersion(): number {
+  return version;
+}
+
+/** Loads the given font files and resolves when they can be measured and drawn. */
+export async function ensureFonts(keys: string[]): Promise<void> {
+  if (typeof document === "undefined" || !document.fonts) return;
+  hook();
+  const missing = keys.filter((k) => !document.fonts.check(fontSpec(k)));
+  if (missing.length === 0) return;
+  await Promise.all(missing.map((k) => document.fonts.load(fontSpec(k)).catch(() => [])));
+  bump();
+}
+
+/** Every font file a design uses, on both sides. */
+export function usedFontKeys(design: Design): string[] {
+  const keys = new Set<string>();
+  for (const side of [design.front, design.back]) {
+    for (const el of side.elements) if (el.type === "text") keys.add(fontKey(el.font, el.weight));
+  }
+  return [...keys];
+}
