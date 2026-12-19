@@ -39,7 +39,7 @@ export function Layers() {
       {ordered.length === 0 ? (
         <p className="text-xs text-muted-foreground">This side is empty. Add text, shapes or a QR code from the Elements tab.</p>
       ) : (
-        <ul className="grid gap-0.5" aria-label="Layers, top first">
+        <ul className="grid grid-cols-1 gap-0.5" aria-label="Layers, top first">
           {ordered.map((el, index) => {
             const Icon = TYPE_ICON[el.type];
             const selected = selection.includes(el.id);
