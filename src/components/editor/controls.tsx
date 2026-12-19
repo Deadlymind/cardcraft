@@ -43,10 +43,12 @@ interface NumberFieldProps {
   suffix?: string;
   className?: string;
   disabled?: boolean;
+  /** Report the value only when editing ends (blur or Enter), for changes that must not run on half-typed numbers. */
+  lazy?: boolean;
 }
 
 /** A labelled number input that only reports valid, clamped numbers and tolerates half-typed text. */
-export function NumberField({ label, value, onChange, min = -Infinity, max = Infinity, step = 1, digits = 2, suffix, className, disabled }: NumberFieldProps) {
+export function NumberField({ label, value, onChange, min = -Infinity, max = Infinity, step = 1, digits = 2, suffix, className, disabled, lazy }: NumberFieldProps) {
   const id = useId();
   const shown = String(+value.toFixed(digits));
   const [draft, setDraft] = useState<string | null>(null);
@@ -68,9 +70,12 @@ export function NumberField({ label, value, onChange, min = -Infinity, max = Inf
           step={step}
           onChange={(e) => {
             setDraft(e.target.value);
-            commit(e.target.value);
+            if (!lazy) commit(e.target.value);
           }}
-          onBlur={() => setDraft(null)}
+          onBlur={() => {
+            if (lazy && draft !== null) commit(draft);
+            setDraft(null);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}

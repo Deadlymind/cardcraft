@@ -58,7 +58,9 @@ function fold(line: string): string {
  * keeps the QR code as small as possible.
  */
 export function buildVCard(details: Details, options: { compact?: boolean } = {}): string {
-  const d = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, (v ?? "").trim()])) as Details;
+  // A line break typed into a detail on the card must not break a vCard property in two.
+  const oneLine = (v: string) => v.trim().replace(/\s*[\r\n]+\s*/g, " ");
+  const d = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, k === "address" ? (v ?? "").trim() : oneLine(v ?? "")])) as Details;
   const { family, given } = splitName(d.name);
   const displayName = d.name || d.company || "Contact";
   const lines: string[] = ["BEGIN:VCARD", "VERSION:3.0"];

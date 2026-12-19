@@ -258,7 +258,7 @@ function BackgroundControls() {
         onChange={async (e) => {
           const image = await pickImage(e.target.files?.[0]);
           e.target.value = "";
-          if (image) editor.setBackground({ type: "image", ...image, tint: "#000000", tintOpacity: background.type === "image" ? background.tintOpacity : 0 });
+          if (image) editor.setBackground({ type: "image", ...image, tint: background.type === "image" ? background.tint : "#000000", tintOpacity: background.type === "image" ? background.tintOpacity : 0 });
         }}
       />
       <Segmented
@@ -317,9 +317,18 @@ export function CardPanel() {
   const portrait = design.height > design.width;
   const isCustom = !SIZE_PRESETS.some((p) => p.id === design.sizeId);
 
+  // Fitting a design to a new size scales it down, so going straight back (Vertical then Horizontal,
+  // or Europe then US) restores the design as it was instead of shrinking it a second time.
+  const lastResize = useRef<{ before: Design; after: Design } | null>(null);
   const setSize = (width: number, height: number, sizeId: string) => {
     const clamp = (v: number) => Math.min(CUSTOM_SIZE_LIMITS.max, Math.max(CUSTOM_SIZE_LIMITS.min, v));
-    editor.commit((d) => resizeDesign(d, clamp(width), clamp(height), sizeId), `size-${sizeId}`);
+    const w = clamp(width);
+    const h = clamp(height);
+    const current = editor.get().design;
+    const prev = lastResize.current;
+    const back = prev !== null && prev.after === current && Math.abs(prev.before.width - w) < 0.01 && Math.abs(prev.before.height - h) < 0.01;
+    editor.commit((d) => (back && prev ? { ...prev.before, sizeId } : resizeDesign(d, w, h, sizeId)), `size-${sizeId}`);
+    lastResize.current = { before: current, after: editor.get().design };
   };
 
   const swapBrand = (color: string) => {
@@ -370,8 +379,8 @@ export function CardPanel() {
           </Select>
         </Field>
         <div className="grid grid-cols-2 gap-2">
-          <LengthField label="Width" unit={prefs.unit} value={design.width} min={CUSTOM_SIZE_LIMITS.min} max={CUSTOM_SIZE_LIMITS.max} disabled={!isCustom} onChange={(w) => setSize(w, design.height, "custom")} />
-          <LengthField label="Height" unit={prefs.unit} value={design.height} min={CUSTOM_SIZE_LIMITS.min} max={CUSTOM_SIZE_LIMITS.max} disabled={!isCustom} onChange={(h) => setSize(design.width, h, "custom")} />
+          <LengthField label="Width" unit={prefs.unit} value={design.width} min={CUSTOM_SIZE_LIMITS.min} max={CUSTOM_SIZE_LIMITS.max} disabled={!isCustom} lazy onChange={(w) => setSize(w, design.height, "custom")} />
+          <LengthField label="Height" unit={prefs.unit} value={design.height} min={CUSTOM_SIZE_LIMITS.min} max={CUSTOM_SIZE_LIMITS.max} disabled={!isCustom} lazy onChange={(h) => setSize(design.width, h, "custom")} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Segmented

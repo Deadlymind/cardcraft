@@ -199,7 +199,11 @@ export function Editor() {
         editor.remove(unlocked);
         return;
       }
-      if (e.key === "Enter" && selected.length === 1 && selected[0].type === "text" && !selected[0].locked) {
+      // A focused button, tab or slider keeps its own keys: Enter presses the button, arrows move the slider or tab.
+      const node = e.target instanceof HTMLElement ? e.target : null;
+      const onButton = Boolean(node?.closest('button,a[href],[role="switch"]'));
+      const onWidget = Boolean(node?.closest('[role="slider"],[role="tablist"],[role="radiogroup"]'));
+      if (e.key === "Enter" && !onButton && selected.length === 1 && selected[0].type === "text" && !selected[0].locked) {
         e.preventDefault();
         editor.setEditing(selected[0].id);
         return;
@@ -208,7 +212,7 @@ export function Editor() {
         editor.commit((d) => restack(d, state.side, unlocked, e.key === "]" ? "forward" : "backward"));
         return;
       }
-      if (e.key.startsWith("Arrow") && unlocked.length > 0) {
+      if (e.key.startsWith("Arrow") && !onWidget && unlocked.length > 0) {
         e.preventDefault();
         const step = e.shiftKey ? 10 : e.altKey ? 0.25 : 1;
         const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;

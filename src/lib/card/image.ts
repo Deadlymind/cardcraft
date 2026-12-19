@@ -47,7 +47,9 @@ export async function fileToImage(file: Blob): Promise<LoadedImage> {
   const isJpeg = file.type === "image/jpeg";
   const isPng = file.type === "image/png";
   const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
-  if (scale === 1 && (isJpeg || isPng) && img.naturalWidth) {
+  // Only PNGs pass through untouched. A JPEG is redrawn so that an EXIF rotation is baked in: the PDF
+  // embeds the raw pixels and would otherwise show the photo on its side.
+  if (scale === 1 && isPng && img.naturalWidth) {
     return { src: original, naturalWidth: width, naturalHeight: height };
   }
   const isVector = file.type === "image/svg+xml";
