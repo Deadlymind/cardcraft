@@ -455,7 +455,7 @@ export function DesignsPanel({ onOpen }: { onOpen: (design: Design) => void }) {
       }
     >
       <p className="text-xs text-muted-foreground">Cards are saved automatically in this browser. Nothing is uploaded; export a file to move a card to another device.</p>
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-1 gap-2">
         {list.map((d) => (
           <li key={d.id} className={cn("flex items-center gap-2 rounded-lg border p-1.5", d.id === currentId && "border-brand bg-brand-soft/40")}>
             <button
