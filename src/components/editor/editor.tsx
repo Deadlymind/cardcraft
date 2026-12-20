@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { patchElements, restack } from "@/lib/card/ops";
+import { normalizeDesign, patchElements, restack } from "@/lib/card/ops";
 import { getCurrentId, isPersistent, listDesigns, saveDesign, setCurrentId } from "@/lib/card/storage";
 import { TEMPLATES, createDesign, templateDesign } from "@/lib/card/templates";
 import type { Design } from "@/lib/card/types";
@@ -25,9 +25,13 @@ const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4];
 
 /** True when a design is still exactly what its template produces, so it can be replaced silently. */
 function isPristine(design: Design): boolean {
-  const fresh = templateDesign(design.template);
+  // Both through the same clean-up as a stored card: a card read back from storage has its keys in another
+  // order, so it never looked untouched and every visit from the home page added one more saved card.
+  const fresh = normalizeDesign(templateDesign(design.template));
+  const same = normalizeDesign(design);
+  if (!fresh || !same) return false;
   const strip = (d: Design) => JSON.stringify([d.front, d.back, d.details, +d.width.toFixed(2), +d.height.toFixed(2)]).replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g, "img");
-  return strip(design).replace(/"src":"[^"]*"/g, "") === strip(fresh).replace(/"src":"[^"]*"/g, "");
+  return strip(same).replace(/"src":"[^"]*"/g, "") === strip(fresh).replace(/"src":"[^"]*"/g, "");
 }
 
 function isTyping(target: EventTarget | null): boolean {

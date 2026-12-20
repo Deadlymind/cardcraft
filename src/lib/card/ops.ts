@@ -17,16 +17,25 @@ import {
 } from "./types";
 
 export function withSide(design: Design, side: SideKey, fn: (s: Side) => Side): Design {
-  return { ...design, [side]: fn(design[side]) };
+  // The same object back when nothing changed, so the editor adds no empty Undo step.
+  const next = fn(design[side]);
+  return next === design[side] ? design : { ...design, [side]: next };
 }
 
 export function mapElements(design: Design, side: SideKey, fn: (el: CardElement) => CardElement): Design {
-  return withSide(design, side, (s) => ({ ...s, elements: s.elements.map(fn) }));
+  return withSide(design, side, (s) => {
+    const elements = s.elements.map(fn);
+    return elements.every((e, i) => e === s.elements[i]) ? s : { ...s, elements };
+  });
 }
 
 export function patchElements(design: Design, side: SideKey, ids: string[], patch: (el: CardElement) => Partial<CardElement>): Design {
   const set = new Set(ids);
-  return mapElements(design, side, (el) => (set.has(el.id) ? ({ ...el, ...patch(el) } as CardElement) : el));
+  return mapElements(design, side, (el) => {
+    if (!set.has(el.id)) return el;
+    const p = patch(el) as unknown as Record<string, unknown>;
+    return Object.keys(p).every((k) => (el as unknown as Record<string, unknown>)[k] === p[k]) ? el : ({ ...el, ...p } as CardElement);
+  });
 }
 
 export function removeElements(design: Design, side: SideKey, ids: string[]): Design {
@@ -49,10 +58,10 @@ export type StackMove = "front" | "forward" | "backward" | "back";
 export function restack(design: Design, side: SideKey, ids: string[], move: StackMove): Design {
   const set = new Set(ids);
   return withSide(design, side, (s) => {
-    const list = [...s.elements];
-    if (move === "front") return { ...s, elements: [...list.filter((e) => !set.has(e.id)), ...list.filter((e) => set.has(e.id))] };
-    if (move === "back") return { ...s, elements: [...list.filter((e) => set.has(e.id)), ...list.filter((e) => !set.has(e.id))] };
-    if (move === "forward") {
+    let list = [...s.elements];
+    if (move === "front") list = [...list.filter((e) => !set.has(e.id)), ...list.filter((e) => set.has(e.id))];
+    else if (move === "back") list = [...list.filter((e) => set.has(e.id)), ...list.filter((e) => !set.has(e.id))];
+    else if (move === "forward") {
       for (let i = list.length - 2; i >= 0; i--) {
         if (set.has(list[i].id) && !set.has(list[i + 1].id)) [list[i], list[i + 1]] = [list[i + 1], list[i]];
       }
@@ -61,7 +70,7 @@ export function restack(design: Design, side: SideKey, ids: string[], move: Stac
         if (set.has(list[i].id) && !set.has(list[i - 1].id)) [list[i], list[i - 1]] = [list[i - 1], list[i]];
       }
     }
-    return { ...s, elements: list };
+    return list.every((e, i) => e === s.elements[i]) ? s : { ...s, elements: list };
   });
 }
 
@@ -140,7 +149,7 @@ function roughHeight(el: CardElement): number {
 export function resizeDesign(design: Design, width: number, height: number, sizeId: string): Design {
   const W = design.width;
   const H = design.height;
-  if (Math.abs(W - width) < 0.01 && Math.abs(H - height) < 0.01) return { ...design, sizeId };
+  if (Math.abs(W - width) < 0.01 && Math.abs(H - height) < 0.01) return design.sizeId === sizeId ? design : { ...design, sizeId };
   const sx = width / W;
   const sy = height / H;
   const s = Math.min(sx, sy);
@@ -256,7 +265,7 @@ function cleanElement(raw: unknown): CardElement | null {
         ...base,
         type: "qr",
         mode: raw.mode === "url" ? "url" : "vcard",
-        value: str(raw.value, "", 500),
+        value: str(raw.value, "", 2000),
         color: color(raw.color, "#111111"),
         background: optionalColor(raw.background, "#ffffff"),
         ecc: raw.ecc === "L" || raw.ecc === "Q" || raw.ecc === "H" ? raw.ecc : "M",

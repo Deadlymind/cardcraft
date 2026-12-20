@@ -191,6 +191,7 @@ function TextSection({ el, colors }: { el: TextElement; colors: string[] }) {
             aria-label={FIELD_LABELS[el.field]}
             value={details[el.field]}
             rows={2}
+            maxLength={400}
             onChange={(e) => {
               const field = el.field!;
               const value = e.target.value;
@@ -200,7 +201,7 @@ function TextSection({ el, colors }: { el: TextElement; colors: string[] }) {
           />
         </div>
       ) : (
-        <Textarea aria-label="Text content" value={el.text} rows={2} onChange={(e) => set({ text: e.target.value }, "text")} className="min-h-0 resize-none text-sm" />
+        <Textarea aria-label="Text content" value={el.text} rows={2} maxLength={2000} onChange={(e) => set({ text: e.target.value }, "text")} className="min-h-0 resize-none text-sm" />
       )}
       <Field label="Font" htmlFor="font-family">
         <Select value={family.id} onValueChange={(font) => set({ font, weight: nearestWeight(font, el.weight) })}>
@@ -326,7 +327,7 @@ function ImageSection({ el }: { el: ImageElement }) {
         <Slider aria-label="Rounded corners" value={[Math.round(el.radius * 100)]} min={0} max={100} step={5} onValueChange={([v]) => set({ radius: v / 100 }, "radius")} />
       </Field>
       <p className="text-xs text-muted-foreground tabular">
-        {el.naturalWidth} × {el.naturalHeight} px, about {Math.round(Math.min(el.naturalWidth / (el.w / 72), el.naturalHeight / (el.h / 72)))} DPI at this size.
+        {el.naturalWidth} × {el.naturalHeight} px, about {Math.round((el.fit === "contain" ? Math.max : Math.min)(el.naturalWidth / (el.w / 72), el.naturalHeight / (el.h / 72)))} DPI at this size.
       </p>
     </Section>
   );
@@ -386,7 +387,7 @@ function QrSection({ el, design }: { el: QrElement; design: Design }) {
       </Field>
       {el.mode === "url" && (
         <Field label="Link" htmlFor="qr-url">
-          <Input id="qr-url" value={el.value} placeholder={design.details.website || "example.com"} onChange={(e) => set({ value: e.target.value }, "value")} className="h-8" spellCheck={false} />
+          <Input id="qr-url" value={el.value} maxLength={2000} placeholder={design.details.website || "example.com"} onChange={(e) => set({ value: e.target.value }, "value")} className="h-8" spellCheck={false} />
         </Field>
       )}
       <div className="grid grid-cols-2 gap-2">

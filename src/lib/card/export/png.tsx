@@ -37,7 +37,7 @@ export async function renderSvg(source: Design, side: SideKey, bleed: number, si
   const root = createRoot(host);
   try {
     flushSync(() => {
-      root.render(<CardSvg design={design} side={side} measure={browserMeasure} bleed={bleed} fontCss={fontCss} width={size?.width} height={size?.height} />);
+      root.render(<CardSvg design={design} side={side} measure={browserMeasure} bleed={bleed} fontCss={fontCss} width={size?.width} height={size?.height} preserveAspectRatio={size ? "none" : undefined} />);
     });
     const svg = host.querySelector("svg");
     if (!svg) throw new Error("Could not render the card");

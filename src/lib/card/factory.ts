@@ -56,8 +56,9 @@ export function newShape(design: Design, shape: "rect" | "ellipse" | "line"): Ca
 export function newImage(design: Design, image: LoadedImage): CardElement {
   const max = Math.min(design.width, design.height) * 0.55;
   const scale = Math.min(max / image.naturalWidth, max / image.naturalHeight);
-  const w = Math.round(image.naturalWidth * scale);
-  const h = Math.round(image.naturalHeight * scale);
+  // At least 1 pt each way: a very thin picture used to become a box of height 0 that nothing could select.
+  const w = Math.max(1, Math.round(image.naturalWidth * scale));
+  const h = Math.max(1, Math.round(image.naturalHeight * scale));
   return { ...base(design, w, h), type: "image", ...image, fit: "contain", radius: 0 };
 }
 

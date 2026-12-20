@@ -12,7 +12,7 @@ const cache = new Map<string, QrMatrix | null>();
 
 /** What the QR code says: a vCard built from the details, or a web address. */
 export function qrPayload(el: Pick<QrElement, "mode" | "value">, details: Details): string {
-  if (el.mode === "url") return normalizeUrl(el.value || details.website);
+  if (el.mode === "url") return normalizeUrl(el.value.trim() || details.website);
   return buildVCard(details, { compact: true });
 }
 
