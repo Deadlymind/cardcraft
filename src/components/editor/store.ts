@@ -1,6 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+import { useLocale } from "@/use-locale";
+import { displayDesign } from "@/lib/card/presentation";
 import { hasLinkedImages, inlineImages } from "@/lib/card/image";
 import { addElements, cloneElements, patchElements, removeElements } from "@/lib/card/ops";
 import type { Unit } from "@/lib/card/sizes";
@@ -203,6 +205,12 @@ export const editor = {
     }
   },
 };
+
+export function useDisplayDesign(): Design {
+  const lang = useLocale();
+  const source = useEditor((s) => s.design);
+  return useMemo(() => displayDesign(source, lang), [source, lang]);
+}
 
 export function useEditor<T>(selector: (state: EditorState) => T): T {
   return useSyncExternalStore(

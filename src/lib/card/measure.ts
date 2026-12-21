@@ -1,6 +1,6 @@
-import { cssFamily, fontKey } from "./fonts";
+import { cardFontStack, cssFamily, fontKey } from "./fonts";
 import type { Design } from "./types";
-import type { Measure } from "./text";
+import { isRendered, resolveText, textDirection, type Measure } from "./text";
 
 /**
  * Text measuring in the browser. Widths come from a hidden SVG <text> element with the same
@@ -58,7 +58,8 @@ export const browserMeasure: Measure = (text, key, size) => {
   if (width === undefined) {
     const { id: family, weight } = splitKey(key);
     const el = ensureNode();
-    el.setAttribute("font-family", `"${cssFamily(family)}", sans-serif`);
+    el.setAttribute("font-family", cardFontStack(family));
+    el.setAttribute("direction", textDirection(text));
     el.setAttribute("font-weight", String(weight));
     el.setAttribute("font-size", String(BASE));
     el.textContent = text;
@@ -96,4 +97,21 @@ export function usedFontKeys(design: Design): string[] {
     for (const el of side.elements) if (el.type === "text") keys.add(fontKey(el.font, el.weight));
   }
   return [...keys];
+}
+
+export function artworkText(design: Design): string {
+  return [...design.front.elements, ...design.back.elements]
+    .map((el) => el.type === "text" && isRendered(el, design.details) ? resolveText(el, design.details) : "")
+    .join("");
+}
+
+export async function ensureArtworkFonts(design: Design, keys: string[]): Promise<void> {
+  await ensureFonts(keys);
+  if (typeof document === "undefined" || !document.fonts) return;
+  const content = artworkText(design);
+  const font = '400 100px "Loadout Script"';
+  if (content && !document.fonts.check(font, content)) {
+    await document.fonts.load(font, content);
+    bump();
+  }
 }

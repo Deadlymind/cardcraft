@@ -1,3 +1,5 @@
+import { locale, rtl } from "@/i18n";
+
 export const PT_PER_INCH = 72;
 export const PT_PER_MM = 72 / 25.4;
 
@@ -18,6 +20,12 @@ export function toPt(value: number, unit: Unit): number {
 export function formatLength(points: number, unit: Unit, withUnit = true): string {
   const value = fromPt(points, unit);
   const text = unit === "mm" ? String(+value.toFixed(1)) : String(+value.toFixed(3));
+  if (locale() !== "en") {
+    return new Intl.NumberFormat(locale(), {
+      ...(withUnit ? { style: "unit", unit: unit === "mm" ? "millimeter" : "inch" } : {}),
+      maximumFractionDigits: 3,
+    }).format(Number(text));
+  }
   return withUnit ? `${text} ${unit}` : text;
 }
 
@@ -45,7 +53,8 @@ export const MAX_BLEED = mm(6);
 export const MAX_SAFE = mm(10);
 
 export function sizeLabel(width: number, height: number, unit: Unit): string {
-  return `${formatLength(width, unit, false)} × ${formatLength(height, unit)}`;
+  const size = `${formatLength(width, unit, false)} × ${formatLength(height, unit)}`;
+  return rtl() ? `\u2066${size}\u2069` : size;
 }
 
 export interface Paper {

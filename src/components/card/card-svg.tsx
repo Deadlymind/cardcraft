@@ -1,8 +1,8 @@
 import { useId, type ReactNode, type SVGProps } from "react";
-import { cssFamily } from "@/lib/card/fonts";
+import { cardFontStack } from "@/lib/card/fonts";
 import { iconPath } from "@/lib/card/icons";
 import { qrMatrix, qrPath, qrPayload } from "@/lib/card/qr";
-import { isRendered, layoutText, resolveText, type Measure } from "@/lib/card/text";
+import { isRendered, layoutText, resolveText, textDirection, type Measure } from "@/lib/card/text";
 import type { Background, CardElement, Design, Details, ImageElement, SideKey, TextElement } from "@/lib/card/types";
 
 /**
@@ -74,16 +74,22 @@ function TextNode({ el, details, measure }: { el: TextElement; details: Details;
   const anchorX = el.align === "left" ? el.x : el.align === "center" ? el.x + el.w / 2 + layout.spacing / 2 : el.x + el.w + layout.spacing;
   return (
     <text
-      fontFamily={`"${cssFamily(el.font)}", sans-serif`}
+      fontFamily={cardFontStack(el.font)}
       fontWeight={layout.key.slice(layout.key.lastIndexOf("-") + 1)}
       fontSize={el.size}
       fill={el.color}
       letterSpacing={layout.spacing || undefined}
-      textAnchor={el.align === "left" ? "start" : el.align === "center" ? "middle" : "end"}
       style={{ fontKerning: "none", fontVariantLigatures: "none", whiteSpace: "pre" }}
     >
       {layout.lines.map((line, i) => (
-        <tspan key={i} x={anchorX} y={el.y + layout.firstBaseline + i * layout.lineHeight}>
+        <tspan
+          key={i}
+          direction={textDirection(line)}
+          unicodeBidi="isolate"
+          textAnchor={el.align === "center" ? "middle" : (el.align === "left") === (textDirection(line) === "ltr") ? "start" : "end"}
+          x={anchorX}
+          y={el.y + layout.firstBaseline + i * layout.lineHeight}
+        >
           {line}
         </tspan>
       ))}
@@ -171,7 +177,7 @@ export function CardSvg({ design, side, measure, bleed = 0, pad = 0, fontCss, el
   const width = design.width + outer * 2;
   const height = design.height + outer * 2;
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox={`${-outer} ${-outer} ${width} ${height}`} {...rest}>
+    <svg direction="ltr" xmlns="http://www.w3.org/2000/svg" viewBox={`${-outer} ${-outer} ${width} ${height}`} {...rest}>
       {fontCss && (
         <defs>
           <style>{fontCss}</style>

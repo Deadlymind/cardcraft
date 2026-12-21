@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type { Details } from "./types";
 
 /** Escapes a value for a vCard 3.0 text property. */
@@ -67,7 +68,7 @@ export function buildVCard(details: Details, options: { compact?: boolean } = {}
   const oneLine = (v: string) => v.trim().replace(/\s*[\r\n]+\s*/g, " ");
   const d = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, k === "address" ? (v ?? "").trim() : oneLine(v ?? "")])) as Details;
   const { family, given, suffix } = splitName(d.name);
-  const displayName = d.name || d.company || "Contact";
+  const displayName = d.name || d.company || t("Contact");
   const lines: string[] = ["BEGIN:VCARD", "VERSION:3.0"];
   lines.push(`N:${vcardEscape(family)};${vcardEscape(given)};;;${vcardEscape(suffix)}`);
   lines.push(`FN:${vcardEscape(displayName)}`);

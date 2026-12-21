@@ -1,5 +1,8 @@
 "use client";
 
+import { plural, t } from "@/i18n";
+import { cardError } from "@/lib/card/presentation";
+
 import { useState } from "react";
 import { toast } from "sonner";
 import { Contact, Download, FileText, Grid2x2, Image as ImageIcon, Loader2 } from "lucide-react";
@@ -15,7 +18,7 @@ import { PAPERS, formatLength, sizeLabel } from "@/lib/card/sizes";
 import type { SideKey } from "@/lib/card/types";
 import { buildVCard, fileStem } from "@/lib/card/vcard";
 import { Field, Segmented } from "./controls";
-import { editor, useEditor, usePrefs } from "./store";
+import { useDisplayDesign, usePrefs } from "./store";
 
 type Sides = "both" | "front" | "back";
 const sideList = (s: Sides): SideKey[] => (s === "both" ? ["front", "back"] : [s]);
@@ -37,13 +40,14 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint?: stri
   );
 }
 
-function warnMissing(missing: string[]) {
+function warnMissing({ missing, rasterizedText }: { missing: string[]; rasterizedText: boolean }) {
+  if (rasterizedText) toast.message(t("Some text was saved as an image to preserve its appearance. Check the PDF before printing."), { duration: 9000 });
   if (missing.length === 0) return;
-  toast.warning(`Some characters are not in the chosen font and may print as empty boxes: ${missing.slice(0, 12).join(" ")}`, { duration: 9000 });
+  toast.warning(<span translate="no">{t("Some characters are not in the chosen font and may print as empty boxes:")} {missing.slice(0, 12).join(" ")}</span>, { duration: 9000 });
 }
 
 export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const design = useEditor((s) => s.design);
+  const design = useDisplayDesign();
   const { unit } = usePrefs();
   const [busy, setBusy] = useState<string | null>(null);
   const [pdf, setPdf] = useState({ sides: "both" as Sides, bleed: true, marks: true });
@@ -57,7 +61,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     try {
       await job();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The export failed");
+      toast.error(cardError(error, "The export failed"));
     } finally {
       setBusy(null);
     }
@@ -100,22 +104,26 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </Field>
             <Toggle
               label="Include bleed"
-              hint={hasBleed ? `Adds ${formatLength(design.bleed, unit)} on every edge so colour runs past the cut.` : "This card has no bleed set. Add one in the Card tab."}
+              hint={hasBleed ? t("Adds {amount} on every edge so colour runs past the cut.", { amount: formatLength(design.bleed, unit) }) : "This card has no bleed set. Add one in the Card tab."}
               checked={pdf.bleed && hasBleed}
               onChange={(bleed) => setPdf({ ...pdf, bleed })}
             />
             <Toggle label="Crop marks" hint="Fine lines outside the artwork that show where to cut." checked={pdf.marks} onChange={(marks) => setPdf({ ...pdf, marks })} />
             <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground tabular" data-testid="pdf-summary">
-              Trim size {sizeLabel(design.width, design.height, unit)}. Page size {sizeLabel(page.width, page.height, unit)} ({+page.width.toFixed(2)} × {+page.height.toFixed(2)} pt).
+              {t("Trim size {trim}. Page size {page} ({points} pt).", {
+                trim: sizeLabel(design.width, design.height, unit),
+                page: sizeLabel(page.width, page.height, unit),
+                points: `${+page.width.toFixed(2)} × ${+page.height.toFixed(2)}`,
+              })}
             </p>
             <Button
               disabled={busy !== null}
               onClick={() =>
                 run("pdf", async () => {
-                  const result = await buildCardPdf(editor.get().design, { sides: sideList(pdf.sides), bleed: pdf.bleed && hasBleed, marks: pdf.marks });
+                  const result = await buildCardPdf(design, { sides: sideList(pdf.sides), bleed: pdf.bleed && hasBleed, marks: pdf.marks });
                   downloadBlob(new Blob([result.bytes as BlobPart], { type: "application/pdf" }), `${stem}-card.pdf`);
                   toast.success("Print PDF downloaded");
-                  warnMissing(result.missing);
+                  warnMissing(result);
                 })
               }
             >
@@ -149,17 +157,22 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             />
             <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground tabular" data-testid="sheet-summary">
               {layout.count > 0
-                ? `${layout.count} cards per sheet (${layout.cols} × ${layout.rows}), paper ${layout.landscape ? "on its side" : "upright"}. Print at 100% scale, not "fit to page".`
+                ? plural(
+                    layout.count,
+                    '{count} card per sheet ({cols} × {rows}), paper {orientation}. Print at 100% scale, not "fit to page".',
+                    '{count} cards per sheet ({cols} × {rows}), paper {orientation}. Print at 100% scale, not "fit to page".',
+                    { cols: layout.cols, rows: layout.rows, orientation: t(layout.landscape ? "on its side" : "upright") },
+                  )
                 : "This card is too large for the chosen paper."}
             </p>
             <Button
               disabled={busy !== null || layout.count === 0}
               onClick={() =>
                 run("sheet", async () => {
-                  const result = await buildSheetPdf(editor.get().design, { ...sheet, gutter: sheet.gutter && hasBleed });
+                  const result = await buildSheetPdf(design, { ...sheet, gutter: sheet.gutter && hasBleed });
                   downloadBlob(new Blob([result.bytes as BlobPart], { type: "application/pdf" }), `${stem}-sheet-${sheet.paper}.pdf`);
-                  toast.success(`Print sheet downloaded (${result.layout.count} cards per page)`);
-                  warnMissing(result.missing);
+                  toast.success(plural(result.layout.count, "Print sheet downloaded ({count} card per page)", "Print sheet downloaded ({count} cards per page)"));
+                  warnMissing(result);
                 })
               }
             >
@@ -186,13 +199,13 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </Field>
             <Toggle label="Include bleed" checked={png.bleed && hasBleed} onChange={(bleed) => setPng({ ...png, bleed })} />
             <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground tabular" data-testid="png-summary">
-              {pixels.width} × {pixels.height} px per side at {png.dpi} DPI.
+              {t("{width} × {height} px per side at {dpi} DPI.", { width: pixels.width, height: pixels.height, dpi: png.dpi })}
             </p>
             <Button
               disabled={busy !== null}
               onClick={() =>
                 run("png", async () => {
-                  const current = editor.get().design;
+                  const current = design;
                   const sides = sideList(png.sides);
                   for (const side of sides) {
                     const blob = await renderPng(current, side, { dpi: png.dpi, bleed: png.bleed && hasBleed });
@@ -211,12 +224,12 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             <p className="text-sm text-muted-foreground">
               A .vcf contact file built from your details. Attach it to an email signature or send it to someone so they can add you to their contacts.
             </p>
-            <pre className="max-h-48 overflow-auto rounded-lg bg-muted/60 p-3 font-mono text-xs whitespace-pre-wrap" data-testid="vcf-preview">
+            <pre dir="ltr" className="max-h-48 overflow-auto rounded-lg bg-muted/60 p-3 font-mono text-xs whitespace-pre-wrap" data-testid="vcf-preview">
               {buildVCard(design.details)}
             </pre>
             <Button
               onClick={() => {
-                downloadText(buildVCard(editor.get().design.details), `${stem}.vcf`, "text/vcard;charset=utf-8");
+                downloadText(buildVCard(design.details), `${stem}.vcf`, "text/vcard;charset=utf-8");
                 toast.success("Contact file downloaded");
               }}
             >

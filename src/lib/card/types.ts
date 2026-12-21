@@ -25,9 +25,12 @@ interface BaseElement {
   hidden?: boolean;
   /** A custom layer name. */
   label?: string;
+  /** Only starter layers carry these flags. They are private to browser storage. */
+  sampleLabel?: boolean;
 }
 
 export interface TextElement extends BaseElement {
+  sampleText?: boolean;
   type: "text";
   text: string;
   /** When set, the element shows this detail instead of `text` and disappears while it is empty. */
@@ -105,6 +108,9 @@ export interface Side {
 }
 
 export interface Design {
+  sampleFields?: FieldKey[];
+  sampleName?: boolean;
+  sampleCopy?: { base: string; count: number };
   id: string;
   name: string;
   /** The template this design started from. */

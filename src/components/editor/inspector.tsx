@@ -1,5 +1,8 @@
 "use client";
 
+import { locale, t } from "@/i18n";
+import { cardError, displayDesign } from "@/lib/card/presentation";
+
 import { useRef } from "react";
 import { toast } from "sonner";
 import {
@@ -37,13 +40,13 @@ import { boundsOf, normalizeAngle, round2, unionBounds } from "@/lib/card/geomet
 import { ICONS, ICON_NAMES } from "@/lib/card/icons";
 import { fileToImage } from "@/lib/card/image";
 import { browserMeasure } from "@/lib/card/measure";
-import { collectColors, restack, type StackMove } from "@/lib/card/ops";
+import { collectColors, restack, setDetail, type StackMove } from "@/lib/card/ops";
 import { qrMatrix, qrPayload } from "@/lib/card/qr";
 import { mm } from "@/lib/card/sizes";
 import { elementHeight } from "@/lib/card/text";
 import { FIELD_LABELS, type CardElement, type Design, type IconElement, type ImageElement, type QrElement, type ShapeElement, type TextElement } from "@/lib/card/types";
 import { ColorField, Field, LengthField, NumberField, Section, Segmented } from "./controls";
-import { editor, useEditor, usePrefs } from "./store";
+import { editor, useDisplayDesign, useEditor, usePrefs } from "./store";
 
 function IconButton({ label, onClick, children, pressed, disabled }: { label: string; onClick: () => void; children: React.ReactNode; pressed?: boolean; disabled?: boolean }) {
   return (
@@ -61,7 +64,8 @@ function IconButton({ label, onClick, children, pressed, disabled }: { label: st
 type AlignMode = "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom";
 
 function alignSelection(mode: AlignMode) {
-  const { design, side, selection } = editor.get();
+  const { design: source, side, selection } = editor.get();
+  const design = displayDesign(source);
   const items = design[side].elements.filter((e) => selection.includes(e.id) && !e.locked);
   if (items.length === 0) return;
   const ctx = { details: design.details, measure: browserMeasure };
@@ -168,7 +172,7 @@ function GeometrySection({ el, design }: { el: CardElement; design: Design }) {
 }
 
 function TextSection({ el, colors }: { el: TextElement; colors: string[] }) {
-  const details = useEditor((s) => s.design.details);
+  const { details } = useDisplayDesign();
   const set = (patch: Partial<TextElement>, tag?: string) => editor.patch([el.id], () => patch, tag ? `${tag}-${el.id}` : undefined);
   const family = fontFamily(el.font);
   return (
@@ -176,9 +180,7 @@ function TextSection({ el, colors }: { el: TextElement; colors: string[] }) {
       {el.field ? (
         <div className="grid gap-1.5">
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>
-              Linked to <span className="font-medium text-foreground">{FIELD_LABELS[el.field]}</span>
-            </span>
+            <span translate="no">{t("Linked to {field}", { field: t(FIELD_LABELS[el.field]) })}</span>
             <button
               type="button"
               onClick={() => set({ field: undefined, text: details[el.field!] })}
@@ -188,6 +190,7 @@ function TextSection({ el, colors }: { el: TextElement; colors: string[] }) {
             </button>
           </div>
           <Textarea
+            dir="auto"
             aria-label={FIELD_LABELS[el.field]}
             value={details[el.field]}
             rows={2}
@@ -195,13 +198,13 @@ function TextSection({ el, colors }: { el: TextElement; colors: string[] }) {
             onChange={(e) => {
               const field = el.field!;
               const value = e.target.value;
-              editor.commit((d) => ({ ...d, details: { ...d.details, [field]: value } }), `detail-${field}`);
+              editor.commit((d) => setDetail(d, field, value), `detail-${field}`);
             }}
             className="min-h-0 resize-none text-sm"
           />
         </div>
       ) : (
-        <Textarea aria-label="Text content" value={el.text} rows={2} maxLength={2000} onChange={(e) => set({ text: e.target.value }, "text")} className="min-h-0 resize-none text-sm" />
+        <Textarea dir="auto" aria-label="Text content" value={el.text} rows={2} maxLength={2000} onChange={(e) => set({ text: e.target.value }, "text")} className="min-h-0 resize-none text-sm" />
       )}
       <Field label="Font" htmlFor="font-family">
         <Select value={family.id} onValueChange={(font) => set({ font, weight: nearestWeight(font, el.weight) })}>
@@ -214,7 +217,7 @@ function TextSection({ el, colors }: { el: TextElement; colors: string[] }) {
                 <SelectLabel>{category}</SelectLabel>
                 {FONTS.filter((f) => f.category === category).map((f) => (
                   <SelectItem key={f.id} value={f.id}>
-                    <span style={{ fontFamily: `"${cssFamily(f.id)}", sans-serif` }}>{f.name}</span>
+                    <span translate="no" style={{ fontFamily: `"${cssFamily(f.id)}", sans-serif` }}>{f.name}</span>
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -231,7 +234,7 @@ function TextSection({ el, colors }: { el: TextElement; colors: string[] }) {
             <SelectContent>
               {family.weights.map((w) => (
                 <SelectItem key={w} value={String(w)}>
-                  {WEIGHT_NAMES[w] ?? w}
+                  <span translate="no">{w === 300 && locale() !== "en" ? t("Light weight") : WEIGHT_NAMES[w] ? t(WEIGHT_NAMES[w]) : w}</span>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -305,7 +308,7 @@ function ImageSection({ el }: { el: ImageElement }) {
           try {
             set(await fileToImage(file));
           } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Could not open that image");
+            toast.error(cardError(error, "Could not open that image"));
           }
         }}
       />
@@ -323,11 +326,15 @@ function ImageSection({ el }: { el: ImageElement }) {
           ]}
         />
       </Field>
-      <Field label={`Rounded corners ${Math.round(el.radius * 100)}%`}>
+      <Field label={t("Rounded corners {amount}%", { amount: Math.round(el.radius * 100) })}>
         <Slider aria-label="Rounded corners" value={[Math.round(el.radius * 100)]} min={0} max={100} step={5} onValueChange={([v]) => set({ radius: v / 100 }, "radius")} />
       </Field>
       <p className="text-xs text-muted-foreground tabular">
-        {el.naturalWidth} × {el.naturalHeight} px, about {Math.round((el.fit === "contain" ? Math.max : Math.min)(el.naturalWidth / (el.w / 72), el.naturalHeight / (el.h / 72)))} DPI at this size.
+        {t("{width} × {height} px, about {dpi} DPI at this size.", {
+          width: el.naturalWidth,
+          height: el.naturalHeight,
+          dpi: Math.round((el.fit === "contain" ? Math.max : Math.min)(el.naturalWidth / (el.w / 72), el.naturalHeight / (el.h / 72))),
+        })}
       </p>
     </Section>
   );
@@ -358,7 +365,7 @@ function IconSection({ el, colors }: { el: IconElement; colors: string[] }) {
       <NumberField label="Line weight" value={el.stroke} min={0.5} max={4} step={0.25} digits={2} onChange={(stroke) => set({ stroke }, "stroke")} />
       {el.field && (
         <p className="text-xs text-muted-foreground">
-          Hidden while the {FIELD_LABELS[el.field].toLowerCase()} detail is empty.{" "}
+          {t(`Hidden while the ${FIELD_LABELS[el.field].toLowerCase()} detail is empty.`)}{" "}
           <button type="button" className="font-medium text-brand hover:underline" onClick={() => set({ field: undefined })}>
             Always show
           </button>
@@ -387,7 +394,7 @@ function QrSection({ el, design }: { el: QrElement; design: Design }) {
       </Field>
       {el.mode === "url" && (
         <Field label="Link" htmlFor="qr-url">
-          <Input id="qr-url" value={el.value} maxLength={2000} placeholder={design.details.website || "example.com"} onChange={(e) => set({ value: e.target.value }, "value")} className="h-8" spellCheck={false} />
+          <Input dir="ltr" translate="no" id="qr-url" value={el.value} maxLength={2000} placeholder={design.details.website || "example.com"} onChange={(e) => set({ value: e.target.value }, "value")} className="h-8" spellCheck={false} />
         </Field>
       )}
       <div className="grid grid-cols-2 gap-2">
@@ -412,7 +419,7 @@ function QrSection({ el, design }: { el: QrElement; design: Design }) {
       </label>
       <p className="text-xs text-muted-foreground tabular">
         {matrix
-          ? `${matrix.size} × ${matrix.size} modules, ${new TextEncoder().encode(payload).length} bytes. Keep the code dark on a light background.`
+          ? t("{size} × {size} modules, {bytes} bytes. Keep the code dark on a light background.", { size: matrix.size, bytes: new TextEncoder().encode(payload).length })
           : payload
             ? "There is too much text for a QR code. Shorten the details or lower the error correction."
             : "Add a link, or fill in the website detail, to generate the code."}
@@ -422,7 +429,7 @@ function QrSection({ el, design }: { el: QrElement; design: Design }) {
 }
 
 export function Inspector() {
-  const design = useEditor((s) => s.design);
+  const design = useDisplayDesign();
   const side = useEditor((s) => s.side);
   const selection = useEditor((s) => s.selection);
   const elements = design[side].elements.filter((e) => selection.includes(e.id));
@@ -433,18 +440,18 @@ export function Inspector() {
       <div className="flex flex-col items-center gap-3 px-6 py-10 text-center text-sm text-muted-foreground">
         <MousePointerClick className="size-6 text-brand" />
         <p>Select something on the card to change it. Shift-click to select several, or drag across the canvas.</p>
-        <dl className="grid w-full grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-left text-xs">
+        <dl className="grid w-full grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-start text-xs">
           <dt className="font-mono">Arrows</dt>
           <dd>Nudge (Shift for bigger steps)</dd>
-          <dt className="font-mono">Ctrl+Z / Y</dt>
+          <dt dir="ltr" className="font-mono">Ctrl+Z / Y</dt>
           <dd>Undo and redo</dd>
-          <dt className="font-mono">Ctrl+D</dt>
+          <dt dir="ltr" className="font-mono">Ctrl+D</dt>
           <dd>Duplicate</dd>
           <dt className="font-mono">Del</dt>
           <dd>Delete</dd>
           <dt className="font-mono">Enter</dt>
           <dd>Edit the selected text</dd>
-          <dt className="font-mono">[ and ]</dt>
+          <dt dir="ltr" className="font-mono">[ and ]</dt>
           <dd>Send backward, bring forward</dd>
         </dl>
       </div>
@@ -455,7 +462,7 @@ export function Inspector() {
   return (
     <div>
       {!el && (
-        <Section title={`${elements.length} elements selected`}>
+        <Section title={t("{count} elements selected", { count: elements.length })}>
           <p className="text-xs text-muted-foreground">Drag to move them together, or use the arrow keys.</p>
         </Section>
       )}

@@ -1,12 +1,14 @@
 "use client";
 
+import { t } from "@/i18n";
+
 import { ChevronDown, ChevronUp, Eye, EyeOff, Image as ImageIcon, Lock, QrCode, Shapes, Smile, Type, Unlock } from "lucide-react";
 import { elementName, restack } from "@/lib/card/ops";
 import { isRendered } from "@/lib/card/text";
 import type { CardElement } from "@/lib/card/types";
 import { cn } from "@/lib/utils";
 import { Section } from "./controls";
-import { editor, useEditor } from "./store";
+import { editor, useDisplayDesign, useEditor } from "./store";
 
 const TYPE_ICON: Record<CardElement["type"], typeof Type> = { text: Type, shape: Shapes, image: ImageIcon, icon: Smile, qr: QrCode };
 
@@ -14,6 +16,7 @@ function RowButton({ label, onClick, children, active }: { label: string; onClic
   return (
     <button
       type="button"
+      translate="no"
       aria-label={label}
       title={label}
       onClick={onClick}
@@ -29,11 +32,11 @@ function RowButton({ label, onClick, children, active }: { label: string; onClic
 
 /** The stacking order of the current side, top-most element first. */
 export function Layers() {
-  const elements = useEditor((s) => s.design[s.side].elements);
-  const details = useEditor((s) => s.design.details);
+  const design = useDisplayDesign();
+  const { details } = design;
   const side = useEditor((s) => s.side);
   const selection = useEditor((s) => s.selection);
-  const ordered = [...elements].reverse();
+  const ordered = [...design[side].elements].reverse();
   return (
     <Section title={`Layers (${side})`}>
       {ordered.length === 0 ? (
@@ -57,18 +60,18 @@ export function Layers() {
                   )}
                 >
                   <Icon className={cn("size-3.5 shrink-0", selected ? "text-brand" : "text-muted-foreground")} />
-                  <span translate={el.label || el.type === "text" ? "no" : undefined} className="truncate">{name}</span>
+                  <span translate="no" dir="auto" className="truncate">{name}</span>
                 </button>
-                <RowButton label={`Bring ${name} forward`} onClick={() => index > 0 && editor.commit((d) => restack(d, side, [el.id], "forward"))}>
+                <RowButton label={t("Bring {name} forward", { name })} onClick={() => index > 0 && editor.commit((d) => restack(d, side, [el.id], "forward"))}>
                   <ChevronUp />
                 </RowButton>
-                <RowButton label={`Send ${name} backward`} onClick={() => index < ordered.length - 1 && editor.commit((d) => restack(d, side, [el.id], "backward"))}>
+                <RowButton label={t("Send {name} backward", { name })} onClick={() => index < ordered.length - 1 && editor.commit((d) => restack(d, side, [el.id], "backward"))}>
                   <ChevronDown />
                 </RowButton>
-                <RowButton label={el.hidden ? `Show ${name}` : `Hide ${name}`} active={el.hidden} onClick={() => editor.patch([el.id], () => ({ hidden: el.hidden ? undefined : true }))}>
+                <RowButton label={el.hidden ? t("Show {name}", { name }) : t("Hide {name}", { name })} active={el.hidden} onClick={() => editor.patch([el.id], () => ({ hidden: el.hidden ? undefined : true }))}>
                   {el.hidden ? <EyeOff /> : <Eye />}
                 </RowButton>
-                <RowButton label={el.locked ? `Unlock ${name}` : `Lock ${name}`} active={el.locked} onClick={() => editor.patch([el.id], () => ({ locked: el.locked ? undefined : true }))}>
+                <RowButton label={el.locked ? t("Unlock {name}", { name }) : t("Lock {name}", { name })} active={el.locked} onClick={() => editor.patch([el.id], () => ({ locked: el.locked ? undefined : true }))}>
                   {el.locked ? <Lock /> : <Unlock />}
                 </RowButton>
               </li>

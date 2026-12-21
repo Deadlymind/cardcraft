@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useId, useState, type ReactNode } from "react";
 import { Ban } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -62,6 +65,7 @@ export function NumberField({ label, value, onChange, min = -Infinity, max = Inf
         <Input
           id={id}
           type="number"
+          dir="ltr"
           inputMode="decimal"
           disabled={disabled}
           value={draft ?? shown}
@@ -117,6 +121,7 @@ interface ColorFieldProps {
 export function ColorField({ label, value, onChange, allowNone, swatches, className }: ColorFieldProps) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
+  useLocale();
   const hex = normalizeHex(value) ?? "#000000";
   return (
     <Field label={label} htmlFor={id} className={className}>
@@ -128,11 +133,12 @@ export function ColorField({ label, value, onChange, allowNone, swatches, classN
           )}
           style={value ? { backgroundColor: hex } : undefined}
         >
-          <span className="sr-only">{label} colour picker</span>
+          <span className="sr-only">{t(`${label} colour picker`)}</span>
           <input type="color" value={hex} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
         </label>
         <Input
           id={id}
+          dir="ltr"
           value={draft ?? (value ? hex : "")}
           placeholder={allowNone ? "None" : "#000000"}
           spellCheck={false}
@@ -167,7 +173,7 @@ export function ColorField({ label, value, onChange, allowNone, swatches, classN
             <button
               key={c}
               type="button"
-              aria-label={`Use ${c}`}
+              aria-label={t("Use {color}", { color: c })}
               title={c}
               onClick={() => onChange(c)}
               className={cn("size-5 rounded-full border border-foreground/15 outline-none focus-visible:ring-3 focus-visible:ring-ring/50", c === hex && value && "ring-2 ring-foreground/50")}
@@ -189,7 +195,7 @@ export interface SegmentOption<T extends string> {
 /** A small group of mutually exclusive toggle buttons. */
 export function Segmented<T extends string>({ label, value, options, onChange, className }: { label: string; value: T; options: SegmentOption<T>[]; onChange: (value: T) => void; className?: string }) {
   return (
-    <div role="group" aria-label={label} className={cn("inline-flex h-8 items-center rounded-lg bg-muted p-[3px]", className)}>
+    <div role="group" aria-label={label} className={cn("inline-flex min-h-8 items-stretch rounded-lg bg-muted p-[3px]", className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -199,7 +205,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
           title={o.icon ? o.label : undefined}
           onClick={() => onChange(o.value)}
           className={cn(
-            "flex h-full min-w-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5",
+            "flex min-h-[26px] min-w-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-normal [overflow-wrap:anywhere] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5",
             o.value === value && "bg-background text-foreground shadow-xs",
           )}
         >

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { CardSvg } from "@/components/card/card-svg";
-import { cssFamily, fontKey } from "@/lib/card/fonts";
+import { cardFontStack, fontKey } from "@/lib/card/fonts";
 import {
   boundsIntersect,
   boundsOf,
@@ -17,10 +17,10 @@ import {
   type Point,
 } from "@/lib/card/geometry";
 import { browserMeasure, ensureFonts, fontsVersion, subscribeFonts, usedFontKeys } from "@/lib/card/measure";
-import { patchElements, removeElements } from "@/lib/card/ops";
+import { patchElements, removeElements, setDetail } from "@/lib/card/ops";
 import { elementHeight, isRendered, layoutText, resolveText } from "@/lib/card/text";
 import type { CardElement, Design, SideKey, TextElement } from "@/lib/card/types";
-import { editor, useEditor, usePrefs } from "./store";
+import { editor, useDisplayDesign, useEditor, usePrefs } from "./store";
 
 /** Empty space around the bleed, in points, so handles have room. */
 const PAD = 22;
@@ -99,13 +99,14 @@ function TextEditor({ el, design, scale, outer }: { el: TextElement; design: Des
     <textarea
       ref={ref}
       aria-label="Edit text"
+      dir="auto"
       value={value}
       spellCheck={false}
       onChange={(e) => {
         const text = e.target.value;
         if (el.field) {
           const field = el.field;
-          editor.commit((d) => ({ ...d, details: { ...d.details, [field]: text } }), `type-${el.id}`);
+          editor.commit((d) => setDetail(d, field, text), `type-${el.id}`);
         } else {
           editor.commit((d) => patchElements(d, side, [el.id], () => ({ text })), `type-${el.id}`);
         }
@@ -124,11 +125,11 @@ function TextEditor({ el, design, scale, outer }: { el: TextElement; design: Des
         height: layout.height * scale + 2,
         transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
         transformOrigin: `${(el.w * scale) / 2}px ${(layout.height * scale) / 2}px`,
-        fontFamily: `"${cssFamily(el.font)}", sans-serif`,
+        fontFamily: cardFontStack(el.font),
         fontWeight: Number(fontKey(el.font, el.weight).split("-").pop()),
         fontSize: el.size * scale,
         lineHeight: el.lineHeight,
-        letterSpacing: `${el.spacing}em`,
+        letterSpacing: layout.spacing * scale,
         textAlign: el.align,
         textTransform: el.upper ? "uppercase" : undefined,
         color: el.color,
@@ -144,7 +145,7 @@ function TextEditor({ el, design, scale, outer }: { el: TextElement; design: Des
 }
 
 export function Canvas({ zoom }: { zoom: number }) {
-  const design = useEditor((s) => s.design);
+  const design = useDisplayDesign();
   const side = useEditor((s) => s.side);
   const selection = useEditor((s) => s.selection);
   const editingId = useEditor((s) => s.editingId);
@@ -201,11 +202,11 @@ export function Canvas({ zoom }: { zoom: number }) {
 
   const beginMove = (e: ReactPointerEvent, ids: string[]) => {
     const state = editor.get();
-    const movable = state.design[state.side].elements.filter((el) => ids.includes(el.id) && !el.locked);
+    const movable = design[state.side].elements.filter((el) => ids.includes(el.id) && !el.locked);
     if (movable.length === 0) return;
-    const origin = new Map(movable.map((el) => [el.id, boxOf(el, state.design)]));
+    const origin = new Map(movable.map((el) => [el.id, boxOf(el, design)]));
     const bounds = unionBounds([...origin.values()].map(boundsOf))!;
-    const targets = snapTargets(state.design, state.side, new Set(origin.keys()));
+    const targets = snapTargets(design, state.side, new Set(origin.keys()));
     drag.current = { kind: "move", start: toCard(e), client: { x: e.clientX, y: e.clientY }, origin, bounds, targetsX: targets.x, targetsY: targets.y, started: false };
     capture(e);
   };
@@ -241,10 +242,10 @@ export function Canvas({ zoom }: { zoom: number }) {
     if (e.button !== 0 || !single) return;
     e.stopPropagation();
     const state = editor.get();
-    const box = boxOf(single, state.design);
+    const box = boxOf(single, design);
     if (handle === "rotate") drag.current = { kind: "rotate", el: single, box, started: false };
     else {
-      const targets = snapTargets(state.design, state.side, new Set([single.id]));
+      const targets = snapTargets(design, state.side, new Set([single.id]));
       drag.current = { kind: "resize", handle, el: single, box, targetsX: targets.x, targetsY: targets.y, started: false };
     }
     capture(e);
@@ -267,8 +268,8 @@ export function Canvas({ zoom }: { zoom: number }) {
       const area = { x1: Math.min(d.start.x, p.x), y1: Math.min(d.start.y, p.y), x2: Math.max(d.start.x, p.x), y2: Math.max(d.start.y, p.y) };
       setMarquee(area);
       const state = editor.get();
-      const hit = state.design[state.side].elements
-        .filter((el) => !el.locked && isRendered(el, state.design.details) && boundsIntersect(boundsOf(boxOf(el, state.design)), area))
+      const hit = design[state.side].elements
+        .filter((el) => !el.locked && isRendered(el, design.details) && boundsIntersect(boundsOf(boxOf(el, design)), area))
         .map((el) => el.id);
       editor.select([...new Set([...d.keep, ...hit])]);
       return;
@@ -368,7 +369,7 @@ export function Canvas({ zoom }: { zoom: number }) {
       const f = corner ? w / b.w : 1;
       const size = round2(Math.max(2, el.size * f));
       const next: TextElement = { ...el, w, size };
-      hh = layoutText(next, resolveText(next, editor.get().design.details), browserMeasure).height;
+      hh = layoutText(next, resolveText(next, design.details), browserMeasure).height;
       if (corner && h.includes("n")) top = bottom - hh;
       patch = { size };
     }
@@ -401,6 +402,7 @@ export function Canvas({ zoom }: { zoom: number }) {
       ref={containerRef}
       tabIndex={0}
       role="application"
+      dir="ltr"
       aria-label={`Card canvas, ${side} side. Select elements here or in the Layers list, then use the arrow keys to move them.`}
       data-canvas=""
       className="relative flex h-full w-full items-center justify-center overflow-auto bg-pasteboard outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"

@@ -3,9 +3,9 @@ import { createRoot } from "react-dom/client";
 import { CardSvg } from "@/components/card/card-svg";
 import { fontFaceCss } from "../fonts";
 import { inlineImages } from "../image";
-import { browserMeasure, ensureFonts, usedFontKeys } from "../measure";
+import { artworkText, browserMeasure, ensureArtworkFonts, usedFontKeys } from "../measure";
 import type { Design, SideKey } from "../types";
-import { fontDataUrl } from "./font-data";
+import { fontDataUrl, scriptFontCss } from "./font-data";
 
 export interface PngOptions {
   dpi: number;
@@ -29,10 +29,10 @@ export function pngSize(design: Design, options: PngOptions): { width: number; h
 export async function renderSvg(source: Design, side: SideKey, bleed: number, size?: { width: number; height: number }): Promise<string> {
   const design = await inlineImages(source);
   const keys = usedFontKeys(design);
-  await ensureFonts(keys);
+  await ensureArtworkFonts(design, keys);
   const urls = new Map<string, string>();
   await Promise.all(keys.map(async (k) => urls.set(k, await fontDataUrl(k))));
-  const fontCss = fontFaceCss(keys, (k) => urls.get(k) ?? "");
+  const fontCss = fontFaceCss(keys, (k) => urls.get(k) ?? "") + await scriptFontCss(artworkText(design));
   const host = document.createElement("div");
   const root = createRoot(host);
   try {

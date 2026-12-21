@@ -168,3 +168,20 @@
       0 18px 36px -12px rgb(0 0 0 / 0.18);
   }
 }
+
+/* The five editor tabs and the download dialog share narrow columns. */
+html:not([lang="en"]) :is(aside, [role="dialog"]) :is([data-slot="tabs-trigger"], [data-slot="button"]:not([aria-label])) {
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  padding-block: 0.45rem;
+}
+html:not([lang="en"]) aside [data-slot="tabs-trigger"] {
+  padding-inline: 2px;
+  hyphens: auto;
+}
+html:not([lang="en"]) aside [data-slot="tabs-list"] {
+  align-items: stretch;
+}

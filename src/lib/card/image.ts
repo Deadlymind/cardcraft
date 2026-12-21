@@ -73,7 +73,7 @@ function inlineSrc(src: string): Promise<string> {
   if (!pending) {
     pending = fetch(src)
       .then((r) => {
-        if (!r.ok) throw new Error(`Could not load ${src}`);
+        if (!r.ok) throw new Error("Could not open that image");
         return r.blob();
       })
       .then(readAsDataUrl);

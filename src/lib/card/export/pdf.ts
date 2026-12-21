@@ -1,13 +1,15 @@
 import type { PDFDocument, PDFFont, PDFImage, PDFName, PDFOperator, PDFPage } from "pdf-lib";
+import { t } from "@/i18n";
 import { coverRect, gradientLine, imageRadius } from "@/components/card/card-svg";
 import { hexToRgb } from "../color";
+import { cardFontStack } from "../fonts";
 import { iconPath } from "../icons";
 import { dataUrlBytes, inlineImages } from "../image";
-import { browserMeasure, ensureFonts, usedFontKeys } from "../measure";
+import { browserMeasure, ensureArtworkFonts, usedFontKeys } from "../measure";
 import { qrMatrix, qrPath, qrPayload } from "../qr";
 import { PAPERS, mm } from "../sizes";
-import { isRendered, layoutText, resolveText } from "../text";
-import type { Background, CardElement, Design, SideKey } from "../types";
+import { isRendered, layoutText, lineWidth, resolveText, textDirection, type TextLayout } from "../text";
+import type { Background, CardElement, Design, SideKey, TextElement } from "../types";
 import { fontBytes } from "./font-data";
 
 export interface PdfOptions {
@@ -22,6 +24,7 @@ export interface PdfResult {
   bytes: Uint8Array;
   /** Characters that none of the bundled fonts could draw. */
   missing: string[];
+  rasterizedText: boolean;
 }
 
 export const MARK_LENGTH = 9;
@@ -55,6 +58,7 @@ interface Context {
   /** Resource names already registered on each page, so a font or picture is listed once. */
   names: WeakMap<PDFPage, Map<string, PDFName>>;
   missing: Set<string>;
+  rasterizedText: boolean;
 }
 
 const KAPPA = 0.5522847498;
@@ -199,6 +203,46 @@ async function drawBackground(ctx: Context, page: PDFPage, design: Design, backg
   }
 }
 
+/**
+ * pdf-lib cannot apply the browser's script shaping or use system fallback fonts.
+ * Render just the affected text box at 600 dpi, retaining the existing PDF
+ * rotation and opacity. Bound the canvas for unusually large imported elements.
+ */
+async function drawShapedText(ctx: Context, page: PDFPage, el: TextElement, layout: TextLayout) {
+  const padding = el.size;
+  const width = Math.max(el.w, ...layout.lines.map((line) => lineWidth(line, el, browserMeasure)));
+  const w = width + padding * 2;
+  const h = layout.height + padding * 2;
+  const scale = Math.min(600 / 72, 4096 / w, 4096 / h);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(w * scale);
+  canvas.height = Math.ceil(h * scale);
+  const pen = canvas.getContext("2d");
+  if (!pen) throw new Error("Canvas is not available in this browser");
+  const anchor = el.align === "left" ? 0 : el.align === "center" ? 0.5 : 1;
+  const weight = layout.key.slice(layout.key.lastIndexOf("-") + 1);
+  pen.scale(scale, scale);
+  pen.font = `${weight} ${el.size}px ${cardFontStack(el.font)}`;
+  pen.fontKerning = "none";
+  pen.letterSpacing = `${layout.spacing}px`;
+  pen.fillStyle = el.color;
+  pen.textAlign = el.align;
+  layout.lines.forEach((line, i) => {
+    pen.direction = textDirection(line);
+    pen.fillText(line, padding + (width + layout.spacing) * anchor, padding + layout.firstBaseline + i * layout.lineHeight);
+  });
+  const src = canvas.toDataURL("image/png");
+  const image = await embedImage(ctx, src);
+  if (!image) throw new Error("Could not render the card");
+  ctx.rasterizedText = true;
+  return drawImageOps(ctx.lib, imageName(ctx, page, src, image), {
+    x: el.x - padding + (el.w - width) * anchor,
+    y: el.y - padding,
+    w: canvas.width / scale,
+    h: canvas.height / scale,
+  });
+}
+
 async function drawElement(ctx: Context, page: PDFPage, design: Design, el: CardElement) {
   const { lib } = ctx;
   const ops: PDFOperator[] = [];
@@ -221,6 +265,11 @@ async function drawElement(ctx: Context, page: PDFPage, design: Design, el: Card
       const font = ctx.fonts.get(text!.key);
       if (!font) break;
       const charset = ctx.charsets.get(text!.key)!;
+      const content = text!.lines.join("");
+      if (typeof document !== "undefined" && (/[\u0590-\u09ff]/u.test(content) || Array.from(content).some((ch) => !charset.has(ch.codePointAt(0)!)))) {
+        ops.push(...await drawShapedText(ctx, page, el, text!));
+        break;
+      }
       ops.push(lib.concatTransformationMatrix(1, 0, 0, -1, 0, 0), lib.beginText(), lib.setFontAndSize(fontName(ctx, page, text!.key, font), el.size), fillColor(lib, el.color));
       ops.push(lib.setCharacterSpacing(text!.spacing));
       text!.lines.forEach((raw, i) => {
@@ -297,7 +346,7 @@ async function createContext(design: Design): Promise<Context> {
   const doc = await lib.PDFDocument.create();
   doc.registerFontkit(fontkitModule.default);
   const keys = usedFontKeys(design);
-  await ensureFonts(keys);
+  await ensureArtworkFonts(design, keys);
   const fonts = new Map<string, PDFFont>();
   const charsets = new Map<string, Set<number>>();
   for (const key of keys) {
@@ -307,7 +356,7 @@ async function createContext(design: Design): Promise<Context> {
     fonts.set(key, font);
     charsets.set(key, new Set(font.getCharacterSet()));
   }
-  return { lib, doc, fonts, charsets, images: new Map(), names: new WeakMap(), missing: new Set() };
+  return { lib, doc, fonts, charsets, images: new Map(), names: new WeakMap(), missing: new Set(), rasterizedText: false };
 }
 
 async function drawSide(ctx: Context, design: Design, side: SideKey, options: Pick<PdfOptions, "bleed" | "marks">) {
@@ -345,7 +394,7 @@ export async function buildCardPdf(source: Design, options: PdfOptions): Promise
   ctx.doc.setCreator("CardCraft");
   ctx.doc.setProducer("CardCraft (pdf-lib)");
   for (const side of options.sides) await drawSide(ctx, design, side, options);
-  return { bytes: await ctx.doc.save(), missing: [...ctx.missing] };
+  return { bytes: await ctx.doc.save(), missing: [...ctx.missing], rasterizedText: ctx.rasterizedText };
 }
 
 export interface SheetOptions {
@@ -414,7 +463,7 @@ export async function buildSheetPdf(source: Design, options: SheetOptions): Prom
   const card = await buildCardPdf(source, { sides, bleed: options.gutter, marks: false });
   const lib = await import("pdf-lib");
   const doc = await lib.PDFDocument.create();
-  doc.setTitle(`${source.name} (print sheet)`);
+  doc.setTitle(t("{name} (print sheet)", { name: source.name }));
   doc.setCreator("CardCraft");
   doc.setProducer("CardCraft (pdf-lib)");
   const embedded = await doc.embedPdf(
@@ -454,5 +503,5 @@ export async function buildSheetPdf(source: Design, options: SheetOptions): Prom
     ops.push(lib.popGraphicsState());
     page.pushOperators(...ops);
   }
-  return { bytes: await doc.save(), missing: card.missing, layout };
+  return { bytes: await doc.save(), missing: card.missing, rasterizedText: card.rasterizedText, layout };
 }

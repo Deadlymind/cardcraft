@@ -63,7 +63,7 @@ export async function listDesigns(): Promise<Design[]> {
     raw = [...memory.values()];
   }
   return raw
-    .map(normalizeDesign)
+    .map((raw) => normalizeDesign(raw, true))
     .filter((d): d is Design => d !== null)
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }

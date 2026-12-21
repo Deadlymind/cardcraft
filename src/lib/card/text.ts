@@ -1,5 +1,16 @@
+import { locale } from "@/i18n";
 import { fontKey, fontMetrics } from "./fonts";
 import type { CardElement, Details, TextElement } from "./types";
+
+/** Artwork has physical left/right edges, independent of the interface direction. */
+export function textDirection(text: string): "ltr" | "rtl" {
+  return /^[^\p{Letter}]*[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(text) ? "rtl" : "ltr";
+}
+
+function letterSpacing(el: TextElement, text: string): number {
+  // Tracking breaks joining forms and combining marks in these scripts.
+  return /[\u0600-\u09ff]/u.test(text) ? 0 : el.spacing * el.size;
+}
 
 /** Returns the advance width of `text` in points at `size`, without letter spacing. */
 export type Measure = (text: string, key: string, size: number) => number;
@@ -7,7 +18,8 @@ export type Measure = (text: string, key: string, size: number) => number;
 /** The string a text element shows: its linked detail or its own text, upper-cased when asked. */
 export function resolveText(el: TextElement, details: Details): string {
   const raw = el.field ? (details[el.field] ?? "") : el.text;
-  return el.upper ? raw.toUpperCase() : raw;
+  if (!el.upper) return raw;
+  return el.sampleText ? raw.toLocaleUpperCase(locale()) : raw.toUpperCase();
 }
 
 /** Elements linked to an empty detail are skipped everywhere, as are hidden ones. */
@@ -33,7 +45,7 @@ export interface TextLayout {
 /** Width of one laid-out line including the spacing between (not after) its characters. */
 export function lineWidth(line: string, el: TextElement, measure: Measure): number {
   const count = Array.from(line).length;
-  return measure(line, fontKey(el.font, el.weight), el.size) + Math.max(0, count - 1) * el.spacing * el.size;
+  return measure(line, fontKey(el.font, el.weight), el.size) + Math.max(0, count - 1) * letterSpacing(el, line);
 }
 
 /**
@@ -69,7 +81,7 @@ export function layoutText(el: TextElement, content: string, measure?: Measure |
     lineHeight,
     height: Math.max(1, lines.length) * lineHeight,
     firstBaseline: (lineHeight - content_) / 2 + metrics.ascent * el.size,
-    spacing: el.spacing * el.size,
+    spacing: letterSpacing(el, content),
     key,
   };
 }

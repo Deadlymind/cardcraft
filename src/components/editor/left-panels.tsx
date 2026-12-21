@@ -1,5 +1,9 @@
 "use client";
 
+import { t as tr } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { cardError, displayDesign } from "@/lib/card/presentation";
+
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Circle, Copy, Download, FileUp, ImagePlus, Minus, Plus, QrCode, RectangleHorizontal, RectangleVertical, Square, Trash2, Type, Upload } from "lucide-react";
@@ -16,7 +20,7 @@ import { newIcon, newImage, newQr, newShape, newText } from "@/lib/card/factory"
 import { ICONS, ICON_NAMES } from "@/lib/card/icons";
 import { fileToImage } from "@/lib/card/image";
 import { browserMeasure } from "@/lib/card/measure";
-import { collectColors, parseDesignFile, recolorDesign, resizeDesign, serializeDesign } from "@/lib/card/ops";
+import { collectColors, parseDesignFile, recolorDesign, resizeDesign, serializeDesign, setDetail } from "@/lib/card/ops";
 import { CUSTOM_SIZE_LIMITS, MAX_BLEED, MAX_SAFE, SIZE_PRESETS, sizeLabel } from "@/lib/card/sizes";
 import { deleteDesign, saveDesign, setCurrentId } from "@/lib/card/storage";
 import { TEMPLATES, applyTemplate, createDesign, templateDesign } from "@/lib/card/templates";
@@ -24,7 +28,7 @@ import { FIELD_KEYS, FIELD_LABELS, uid, type Background, type Design, type Field
 import { fileStem } from "@/lib/card/vcard";
 import { cn } from "@/lib/utils";
 import { ColorField, Field, LengthField, NumberField, Section, Segmented } from "./controls";
-import { editor, library, setPrefs, useEditor, useLibrary, usePrefs } from "./store";
+import { editor, library, setPrefs, useDisplayDesign, useEditor, useLibrary, usePrefs } from "./store";
 
 const IMAGE_TYPES = "image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif";
 
@@ -37,7 +41,7 @@ async function pickImage(file: File | undefined) {
   try {
     return await fileToImage(file);
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : "Could not open that image");
+    toast.error(cardError(error, "Could not open that image"));
     return null;
   }
 }
@@ -45,13 +49,14 @@ async function pickImage(file: File | undefined) {
 // ---------------------------------------------------------------------------------------------
 
 export function TemplatesPanel() {
+  useLocale();
   const current = useEditor((s) => s.design.template);
   return (
     <Section title="Templates">
       <p className="text-xs text-muted-foreground">Pick a starting point. Your details, card size and name are kept, and you can undo the switch.</p>
       <div className="grid grid-cols-2 gap-3">
         {TEMPLATES.map((t) => {
-          const preview = templateDesign(t.id);
+          const preview = displayDesign(templateDesign(t.id));
           return (
             <button
               key={t.id}
@@ -97,7 +102,7 @@ const PLACEHOLDERS: Record<FieldKey, string> = {
 };
 
 export function DetailsPanel() {
-  const details = useEditor((s) => s.design.details);
+  const { details } = useDisplayDesign();
   const elements = useEditor((s) => s.design[s.side].elements);
   const sideName = useEditor((s) => s.side);
   const shown = new Set(elements.filter((e) => e.type === "text" && e.field).map((e) => (e.type === "text" ? e.field : undefined)));
@@ -109,7 +114,7 @@ export function DetailsPanel() {
       <div className="grid gap-3">
         {FIELD_KEYS.map((key) => {
           const id = `detail-${key}`;
-          const set = (value: string) => editor.commit((d) => ({ ...d, details: { ...d.details, [key]: value } }), `detail-${key}`);
+          const set = (value: string) => editor.commit((d) => setDetail(d, key, value), `detail-${key}`);
           return (
             <div key={key} className="grid gap-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -126,16 +131,17 @@ export function DetailsPanel() {
                     }}
                     className="rounded text-[11px] font-medium text-brand outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
-                    Add to {sideName}
+                    {tr(`Add to ${sideName}`)}
                   </button>
                 )}
               </div>
               {key === "address" ? (
-                <Textarea id={id} value={details[key]} placeholder={PLACEHOLDERS[key]} rows={2} maxLength={400} onChange={(e) => set(e.target.value)} className="min-h-0 resize-none text-sm" />
+                <Textarea dir="auto" id={id} value={details[key]} placeholder={PLACEHOLDERS[key]} rows={2} maxLength={400} onChange={(e) => set(e.target.value)} className="min-h-0 resize-none text-sm" />
               ) : (
                 <Input
                   id={id}
                   value={details[key]}
+                  dir={["phone", "email", "website", "linkedin", "instagram"].includes(key) ? "ltr" : "auto"}
                   placeholder={PLACEHOLDERS[key]}
                   maxLength={200}
                   type={key === "email" ? "email" : key === "phone" ? "tel" : "text"}
@@ -236,6 +242,7 @@ export function ElementsPanel() {
 const BRAND_SWATCHES = ["#e4572e", "#d4a853", "#16a34a", "#0d9488", "#0f5cc0", "#2443ff", "#7c3aed", "#db2777", "#be123c", "#334155"];
 
 function BackgroundControls() {
+  useLocale();
   const background = useEditor((s) => s.design[s.side].background);
   const design = useEditor((s) => s.design);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -300,7 +307,7 @@ function BackgroundControls() {
             <Upload /> Replace image
           </Button>
           <ColorField label="Tint" value={background.tint} onChange={(tint) => editor.setBackground({ ...background, tint }, "bg")} />
-          <Field label={`Tint strength ${Math.round(background.tintOpacity * 100)}%`}>
+          <Field label={tr("Tint strength {amount}%", { amount: Math.round(background.tintOpacity * 100) })}>
             <Slider aria-label="Tint strength" value={[Math.round(background.tintOpacity * 100)]} min={0} max={90} step={5} onValueChange={([v]) => editor.setBackground({ ...background, tintOpacity: v / 100 }, "bg")} />
           </Field>
         </>
@@ -310,6 +317,7 @@ function BackgroundControls() {
 }
 
 export function CardPanel() {
+  useLocale();
   const design = useEditor((s) => s.design);
   const side = useEditor((s) => s.side);
   const prefs = usePrefs();
@@ -404,7 +412,7 @@ export function CardPanel() {
             ]}
           />
         </div>
-        <p className="text-xs text-muted-foreground tabular">Trim size {sizeLabel(design.width, design.height, prefs.unit)}</p>
+        <p translate="no" className="text-xs text-muted-foreground tabular">{tr("Trim size {size}", { size: sizeLabel(design.width, design.height, prefs.unit) })}</p>
       </Section>
       <Section title="Print guides">
         <div className="grid grid-cols-2 gap-2">
@@ -434,6 +442,7 @@ export function CardPanel() {
 // ---------------------------------------------------------------------------------------------
 
 export function DesignsPanel({ onOpen }: { onOpen: (design: Design) => void }) {
+  const lang = useLocale();
   const designs = useLibrary();
   const currentId = useEditor((s) => s.design.id);
   const current = useEditor((s) => s.design);
@@ -465,61 +474,70 @@ export function DesignsPanel({ onOpen }: { onOpen: (design: Design) => void }) {
     >
       <p className="text-xs text-muted-foreground">Cards are saved automatically in this browser. Nothing is uploaded; export a file to move a card to another device.</p>
       <ul className="grid grid-cols-1 gap-2">
-        {list.map((d) => (
-          <li key={d.id} className={cn("flex items-center gap-2 rounded-lg border p-1.5", d.id === currentId && "border-brand bg-brand-soft/40")}>
-            <button
-              type="button"
-              onClick={() => d.id !== currentId && onOpen(d)}
-              aria-current={d.id === currentId ? "true" : undefined}
-              aria-label={`Open ${d.name}`}
-              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <span className="flex h-11 w-16 shrink-0 items-center justify-center rounded bg-pasteboard p-1">
-                <CardSvg design={d} side="front" measure={browserMeasure} aria-hidden="true" className="max-h-full max-w-full rounded-[1px] ring-1 ring-black/5" />
-              </span>
-              <span className="min-w-0">
-                <span translate="no" className="block truncate text-sm font-medium">{d.name}</span>
-                <span className="block text-[11px] text-muted-foreground">{d.id === currentId ? "Open now" : new Date(d.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span>
-              </span>
-            </button>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={`Duplicate ${d.name}`}
-              title="Duplicate"
-              onClick={() => {
-                void open({ ...d, id: uid("d"), name: `${d.name} copy`.slice(0, 80), updatedAt: Date.now() });
-                toast.success("Card duplicated");
-              }}
-            >
-              <Copy />
-            </Button>
-            {confirming === d.id ? (
+        {list.map((source) => {
+          const d = displayDesign(source);
+          return (
+            <li key={d.id} className={cn("flex items-center gap-2 rounded-lg border p-1.5", d.id === currentId && "border-brand bg-brand-soft/40")}>
+              <button
+                type="button"
+                onClick={() => d.id !== currentId && onOpen(source)}
+                aria-current={d.id === currentId ? "true" : undefined}
+                aria-label={tr("Open {name}", { name: d.name })}
+                className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <span className="flex h-11 w-16 shrink-0 items-center justify-center rounded bg-pasteboard p-1">
+                  <CardSvg design={d} side="front" measure={browserMeasure} aria-hidden="true" className="max-h-full max-w-full rounded-[1px] ring-1 ring-black/5" />
+                </span>
+                <span className="min-w-0">
+                  <span dir="auto" translate="no" className="block truncate text-sm font-medium">{d.name}</span>
+                  <span className="block text-[11px] text-muted-foreground">{d.id === currentId ? "Open now" : new Date(d.updatedAt).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" })}</span>
+                </span>
+              </button>
               <Button
-                size="xs"
-                variant="destructive"
-                autoFocus
-                onBlur={() => setConfirming(null)}
-                onClick={async () => {
-                  setConfirming(null);
-                  await deleteDesign(d.id).catch(() => undefined);
-                  library.remove(d.id);
-                  if (d.id === currentId) {
-                    const next = library.get()[0] ?? createDesign("minimal");
-                    await open(next);
-                  }
-                  toast.success("Card deleted");
+                size="icon-sm"
+                variant="ghost"
+                aria-label={tr("Duplicate {name}", { name: d.name })}
+                title="Duplicate"
+                onClick={() => {
+                  void open({
+                    ...source,
+                    id: uid("d"),
+                    name: `${source.name} copy`.slice(0, 80),
+                    sampleCopy: { base: source.sampleCopy?.base ?? source.name, count: (source.sampleCopy?.count ?? 0) + 1 },
+                    updatedAt: Date.now(),
+                  });
+                  toast.success("Card duplicated");
                 }}
               >
-                Delete?
+                <Copy />
               </Button>
-            ) : (
-              <Button size="icon-sm" variant="ghost" aria-label={`Delete ${d.name}`} title="Delete" onClick={() => setConfirming(d.id)}>
-                <Trash2 />
-              </Button>
-            )}
-          </li>
-        ))}
+              {confirming === d.id ? (
+                <Button
+                  size="xs"
+                  variant="destructive"
+                  autoFocus
+                  onBlur={() => setConfirming(null)}
+                  onClick={async () => {
+                    setConfirming(null);
+                    await deleteDesign(d.id).catch(() => undefined);
+                    library.remove(d.id);
+                    if (d.id === currentId) {
+                      const next = library.get()[0] ?? createDesign("minimal");
+                      await open(next);
+                    }
+                    toast.success("Card deleted");
+                  }}
+                >
+                  Delete?
+                </Button>
+              ) : (
+                <Button size="icon-sm" variant="ghost" aria-label={tr("Delete {name}", { name: d.name })} title="Delete" onClick={() => setConfirming(d.id)}>
+                  <Trash2 />
+                </Button>
+              )}
+            </li>
+          );
+        })}
       </ul>
       <input
         ref={importRef}
@@ -533,12 +551,14 @@ export function DesignsPanel({ onOpen }: { onOpen: (design: Design) => void }) {
           e.target.value = "";
           if (!file) return;
           if (file.size > 40 * 1024 * 1024) return void toast.error("That file is too large to be a card");
-          const design = parseDesignFile(await file.text());
+          const text = await file.text().catch(() => null);
+          if (text === null) return void toast.error(tr("Could not read the file"));
+          const design = parseDesignFile(text);
           if (!design) return void toast.error("That is not a CardCraft card file");
           const copy = { ...design, id: uid("d"), updatedAt: Date.now() };
           await open(copy);
           setCurrentId(copy.id);
-          toast.success(`Imported “${copy.name}”`);
+          toast.success(<span translate="no">{tr("Imported “{name}”", { name: displayDesign(copy).name })}</span>);
         }}
       />
       <div className="grid grid-cols-2 gap-2">
@@ -549,7 +569,8 @@ export function DesignsPanel({ onOpen }: { onOpen: (design: Design) => void }) {
           variant="outline"
           size="sm"
           onClick={() => {
-            downloadText(serializeDesign(editor.get().design), `${fileStem(current.name, "card")}.cardcraft.json`, "application/json");
+            const snapshot = displayDesign(editor.get().design);
+            downloadText(serializeDesign(snapshot), `${fileStem(snapshot.name, "card")}.cardcraft.json`, "application/json");
             toast.success("Card file downloaded");
           }}
         >

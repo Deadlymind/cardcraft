@@ -16,10 +16,10 @@ import {
   Type,
   type LucideIcon,
 } from "lucide-react";
-import { CardSvg } from "@/components/card/card-svg";
+import { CropLabel, HeroTitle, TemplateCard } from "@/components/card/template-card";
 import { Button } from "@/components/ui/button";
 import { faqs } from "@/lib/faq";
-import { TEMPLATES, templateDesign } from "@/lib/card/templates";
+import { TEMPLATES } from "@/lib/card/templates";
 import { siteConfig } from "@/lib/site";
 
 const features: { icon: LucideIcon; title: string; body: string }[] = [
@@ -55,10 +55,6 @@ const jsonLd = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 };
 
-function TemplateCard({ id, side, className }: { id: string; side: "front" | "back"; className?: string }) {
-  return <CardSvg design={templateDesign(id)} side={side} aria-hidden="true" className={`rounded-[3px] shadow-card ${className ?? ""}`} />;
-}
-
 /** Crop marks drawn around a box, like the ones in the exported PDF. */
 function CropMarks() {
   const corner = "absolute size-4 border-foreground/40";
@@ -88,9 +84,7 @@ export default function HomePage() {
             <p className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand-soft/60 px-3 py-1 text-xs font-medium text-brand">
               <ShieldCheck className="size-3.5" /> Free · No sign-up · Nothing is uploaded
             </p>
-            <h1 className="mt-5 text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
-              Business cards, ready for the <span className="text-brand italic">print shop</span>.
-            </h1>
+            <HeroTitle />
             <p className="mt-5 max-w-xl text-lg text-muted-foreground text-pretty">
               Start from a template, edit the front and back on a canvas with bleed and safe-margin guides, add a QR code that saves your contact, and export a PDF at the exact
               physical size. It all runs in your browser.
@@ -238,7 +232,7 @@ export default function HomePage() {
                 fill="none"
               />
               <text x="126" y="-22" textAnchor="middle" className="fill-muted-foreground" fontSize="8">
-                crop marks
+                <CropLabel />
               </text>
             </svg>
           </div>

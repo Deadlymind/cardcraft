@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { normalizeDesign, patchElements, restack } from "@/lib/card/ops";
 import { getCurrentId, isPersistent, listDesigns, saveDesign, setCurrentId } from "@/lib/card/storage";
-import { TEMPLATES, createDesign, templateDesign } from "@/lib/card/templates";
+import { TEMPLATES, createDesign, hasSampleDetails, templateDesign } from "@/lib/card/templates";
 import type { Design } from "@/lib/card/types";
 import { Canvas } from "./canvas";
 import { Segmented } from "./controls";
@@ -18,7 +18,7 @@ import { ExportDialog } from "./export-dialog";
 import { Inspector } from "./inspector";
 import { Layers } from "./layers";
 import { CardPanel, DesignsPanel, DetailsPanel, ElementsPanel, TemplatesPanel } from "./left-panels";
-import { editor, library, useEditor } from "./store";
+import { editor, library, useDisplayDesign, useEditor } from "./store";
 
 type SaveState = "saved" | "saving" | "memory";
 const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4];
@@ -27,6 +27,7 @@ const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4];
 function isPristine(design: Design): boolean {
   // Both through the same clean-up as a stored card: a card read back from storage has its keys in another
   // order, so it never looked untouched and every visit from the home page added one more saved card.
+  if (!design.sampleName || design.sampleCopy || !hasSampleDetails(design)) return false;
   const fresh = normalizeDesign(templateDesign(design.template));
   const same = normalizeDesign(design);
   if (!fresh || !same) return false;
@@ -72,7 +73,7 @@ export function Editor() {
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const persistent = useRef(true);
 
-  const name = useEditor((s) => s.design.name);
+  const { name } = useDisplayDesign();
   const side = useEditor((s) => s.side);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
@@ -106,7 +107,9 @@ export function Editor() {
         const fresh = createDesign(templateParam);
         // Do not pile up untouched cards when someone tries several templates from the home page.
         design = current && isPristine(current) ? { ...fresh, id: current.id } : fresh;
-        window.history.replaceState(null, "", window.location.pathname);
+        const url = new URL(window.location.href);
+        url.searchParams.delete("template");
+        window.history.replaceState(null, "", url);
       }
       editor.load(design);
       setCurrentId(design.id);
@@ -247,11 +250,12 @@ export function Editor() {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/60 bg-background px-3 py-2" role="toolbar" aria-label="Editor">
         <Input
           aria-label="Card name"
+          dir="auto"
           value={name}
           maxLength={80}
-          onChange={(e) => editor.commit((d) => ({ ...d, name: e.target.value }), "name")}
+          onChange={(e) => editor.commit((d) => ({ ...d, sampleName: undefined, sampleCopy: undefined, name: e.target.value }), "name")}
           onBlur={(e) => {
-            if (!e.target.value.trim()) editor.commit((d) => ({ ...d, name: "Untitled card" }));
+            if (!e.target.value.trim()) editor.commit((d) => ({ ...d, sampleName: true, name: "Untitled card" }));
           }}
           className="h-8 w-40 font-medium sm:w-48"
         />
@@ -270,7 +274,7 @@ export function Editor() {
             </>
           )}
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-2">
+        <div className="ms-auto flex flex-wrap items-center gap-x-2 gap-y-2">
           <Segmented
             label="Card side"
             value={side}
@@ -294,7 +298,7 @@ export function Editor() {
             </ToolButton>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="sm" className="w-14 tabular" aria-label={`Zoom ${Math.round(zoom * 100)} percent. Reset to fit.`} onClick={() => setZoom(1)}>
+                <Button variant="ghost" size="sm" className="min-w-14 tabular" aria-label={`Zoom ${Math.round(zoom * 100)} percent. Reset to fit.`} onClick={() => setZoom(1)}>
                   {zoom === 1 ? "Fit" : `${Math.round(zoom * 100)}%`}
                 </Button>
               </TooltipTrigger>

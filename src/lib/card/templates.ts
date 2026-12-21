@@ -2,6 +2,7 @@ import { DEFAULT_BLEED, DEFAULT_SAFE, SIZE_PRESETS, inch } from "./sizes";
 import { resizeDesign } from "./ops";
 import {
   EMPTY_DETAILS,
+  FIELD_KEYS,
   uid,
   type Background,
   type CardElement,
@@ -452,7 +453,13 @@ export function getTemplate(id: string): Template {
 export function templateDesign(id: string): Design {
   const t = getTemplate(id);
   const sides = t.build();
+  for (const el of [...sides.front.elements, ...sides.back.elements]) {
+    if (el.label) el.sampleLabel = true;
+    if (el.type === "text" && el.text === "Scan to save") el.sampleText = true;
+  }
   return {
+    sampleFields: [...FIELD_KEYS],
+    sampleName: true,
     id: `template-${t.id}`,
     name: `${t.name} card`,
     template: t.id,
@@ -476,6 +483,7 @@ export function createDesign(templateId: string): Design {
 
 /** True while the details are still the sample ones of the design's template. */
 export function hasSampleDetails(design: Design): boolean {
+  if (design.sampleFields?.length !== FIELD_KEYS.length) return false;
   const sample = getTemplate(design.template).details;
   return (Object.keys(sample) as FieldKey[]).every((k) => sample[k] === design.details[k]);
 }
@@ -492,14 +500,18 @@ export function applyTemplate(design: Design, templateId: string): Design {
   const short = Math.min(design.width, design.height);
   const sized = resizeDesign(fresh, t.vertical ? short : long, t.vertical ? long : short, design.sizeId);
   const preset = SIZE_PRESETS.find((p) => p.id === design.sizeId);
+  const replaceSample = hasSampleDetails(design);
   return {
     ...sized,
     id: design.id,
     name: design.name,
+    sampleName: design.sampleName,
+    sampleCopy: design.sampleCopy,
+    sampleFields: replaceSample ? fresh.sampleFields : design.sampleFields,
     sizeId: preset ? preset.id : "custom",
     bleed: design.bleed,
     safe: design.safe,
-    details: hasSampleDetails(design) ? { ...t.details } : design.details,
+    details: replaceSample ? { ...t.details } : design.details,
     updatedAt: Date.now(),
   };
 }

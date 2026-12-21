@@ -59,6 +59,11 @@ export function cssFamily(id: string): string {
   return `cc-${fontFamily(id).id}`;
 }
 
+/** Match the editor, standalone SVG and browser-shaped PDF fallback. */
+export function cardFontStack(id: string): string {
+  return `"${cssFamily(id)}", "Loadout Script", system-ui, sans-serif`;
+}
+
 export interface FontMetrics {
   ascent: number;
   descent: number;

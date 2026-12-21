@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { brandMapper, normalizeHex } from "./color";
 import { DEFAULT_FONT, FONTS, nearestWeight } from "./fonts";
 import { ICONS } from "./icons";
@@ -33,9 +34,19 @@ export function patchElements(design: Design, side: SideKey, ids: string[], patc
   const set = new Set(ids);
   return mapElements(design, side, (el) => {
     if (!set.has(el.id)) return el;
-    const p = patch(el) as unknown as Record<string, unknown>;
+    const p = { ...patch(el) } as Record<string, unknown>;
+    if ("text" in p && el.type === "text" && el.sampleText) p.sampleText = undefined;
+    if ("label" in p && el.sampleLabel) p.sampleLabel = undefined;
     return Object.keys(p).every((k) => (el as unknown as Record<string, unknown>)[k] === p[k]) ? el : ({ ...el, ...p } as CardElement);
   });
+}
+
+export function setDetail(design: Design, field: FieldKey, value: string): Design {
+  return {
+    ...design,
+    sampleFields: design.sampleFields?.filter((key) => key !== field),
+    details: { ...design.details, [field]: value },
+  };
 }
 
 export function removeElements(design: Design, side: SideKey, ids: string[]): Design {
@@ -79,17 +90,17 @@ export function elementName(el: CardElement, details: Details): string {
   if (el.label) return el.label;
   switch (el.type) {
     case "text": {
-      if (el.field) return details[el.field]?.trim() ? `${FIELD_LABELS[el.field]}: ${details[el.field].split("\n")[0]}` : `${FIELD_LABELS[el.field]} (empty)`;
-      return el.text.split("\n")[0].slice(0, 40) || "Text";
+      if (el.field) return details[el.field]?.trim() ? `${t(FIELD_LABELS[el.field])}: ${details[el.field].split("\n")[0]}` : t(`${FIELD_LABELS[el.field]} (empty)`);
+      return el.text.split("\n")[0].slice(0, 40) || t("Text");
     }
     case "shape":
-      return el.shape === "rect" ? "Rectangle" : el.shape === "ellipse" ? "Ellipse" : "Line";
+      return t(el.shape === "rect" ? "Rectangle" : el.shape === "ellipse" ? "Ellipse" : "Line");
     case "image":
-      return "Image";
+      return t("Image");
     case "icon":
-      return `${ICONS[el.icon]?.label ?? "Icon"} icon`;
+      return t(`${ICONS[el.icon]?.label ?? "Icon"} icon`);
     case "qr":
-      return el.mode === "vcard" ? "QR code (contact)" : "QR code (link)";
+      return t(el.mode === "vcard" ? "QR code (contact)" : "QR code (link)");
   }
 }
 
@@ -196,7 +207,7 @@ const optionalColor = (v: unknown, fallback: string) => (v === "" ? "" : color(v
 const field = (v: unknown): FieldKey | undefined => (FIELD_KEYS.includes(v as FieldKey) ? (v as FieldKey) : undefined);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function cleanElement(raw: unknown): CardElement | null {
+function cleanElement(raw: unknown, stored: boolean): CardElement | null {
   if (!isRecord(raw)) return null;
   const base = {
     id: str(raw.id, "", 60) || uid(),
@@ -209,6 +220,7 @@ function cleanElement(raw: unknown): CardElement | null {
     locked: raw.locked === true ? true : undefined,
     hidden: raw.hidden === true ? true : undefined,
     label: typeof raw.label === "string" && raw.label ? raw.label.slice(0, 80) : undefined,
+    sampleLabel: stored && raw.sampleLabel === true ? true : undefined,
   };
   switch (raw.type) {
     case "text": {
@@ -217,6 +229,7 @@ function cleanElement(raw: unknown): CardElement | null {
         ...base,
         type: "text",
         text: str(raw.text),
+        sampleText: stored && raw.sampleText === true ? true : undefined,
         field: field(raw.field),
         font,
         weight: nearestWeight(font, num(raw.weight, 400, 100, 900)),
@@ -299,9 +312,9 @@ function cleanBackground(raw: unknown): Background {
   return { type: "color", color: "#ffffff" };
 }
 
-function cleanSide(raw: unknown): Side {
+function cleanSide(raw: unknown, stored: boolean): Side {
   const r = isRecord(raw) ? raw : {};
-  const elements = Array.isArray(r.elements) ? r.elements.slice(0, MAX_ELEMENTS).map(cleanElement).filter((e): e is CardElement => e !== null) : [];
+  const elements = Array.isArray(r.elements) ? r.elements.slice(0, MAX_ELEMENTS).map((el) => cleanElement(el, stored)).filter((e): e is CardElement => e !== null) : [];
   const seen = new Set<string>();
   for (const el of elements) {
     if (seen.has(el.id)) el.id = uid();
@@ -314,15 +327,22 @@ function cleanSide(raw: unknown): Side {
  * Rebuilds a design from untrusted JSON (an imported file or stored data), keeping only known
  * fields with sane values. Returns null when the input is not a design at all.
  */
-export function normalizeDesign(raw: unknown): Design | null {
+export function normalizeDesign(raw: unknown, stored = false): Design | null {
   if (!isRecord(raw) || !isRecord(raw.front) || !isRecord(raw.back)) return null;
   const width = num(raw.width, SIZE_PRESETS[0].width, CUSTOM_SIZE_LIMITS.min, CUSTOM_SIZE_LIMITS.max);
   const height = num(raw.height, SIZE_PRESETS[0].height, CUSTOM_SIZE_LIMITS.min, CUSTOM_SIZE_LIMITS.max);
   const details = { ...EMPTY_DETAILS };
+  const fields = stored && Array.isArray(raw.sampleFields) ? raw.sampleFields : null;
   if (isRecord(raw.details)) for (const key of FIELD_KEYS) details[key] = str(raw.details[key], "", 400);
   return {
     id: str(raw.id, "", 60) || uid("d"),
     name: str(raw.name, "Untitled card", 80) || "Untitled card",
+    sampleName: (stored && raw.sampleName === true) || !str(raw.name) || undefined,
+    sampleCopy: stored && isRecord(raw.sampleCopy) ? {
+      base: str(raw.sampleCopy.base, "", 80),
+      count: Math.floor(num(raw.sampleCopy.count, 1, 1, 80)),
+    } : undefined,
+    sampleFields: fields ? FIELD_KEYS.filter((key) => fields.includes(key)) : undefined,
     template: str(raw.template, "custom", 40),
     sizeId: str(raw.sizeId, "custom", 20),
     width,
@@ -331,8 +351,8 @@ export function normalizeDesign(raw: unknown): Design | null {
     safe: num(raw.safe, DEFAULT_SAFE, 0, MAX_SAFE),
     brand: color(raw.brand, "#bf5f33"),
     details,
-    front: cleanSide(raw.front),
-    back: cleanSide(raw.back),
+    front: cleanSide(raw.front, stored),
+    back: cleanSide(raw.back, stored),
     updatedAt: num(raw.updatedAt, Date.now(), 0, 1e15),
   };
 }
@@ -340,7 +360,9 @@ export function normalizeDesign(raw: unknown): Design | null {
 export const FILE_MARKER = "cardcraft-design";
 
 export function serializeDesign(design: Design): string {
-  return JSON.stringify({ format: FILE_MARKER, version: 1, design }, null, 2);
+  // Export a portable snapshot. Only local drafts keep translation provenance.
+  const internal = new Set(["sampleFields", "sampleName", "sampleCopy", "sampleText", "sampleLabel"]);
+  return JSON.stringify({ format: FILE_MARKER, version: 1, design }, (key, value) => internal.has(key) ? undefined : value, 2);
 }
 
 /** Reads a design from an exported JSON file. */
