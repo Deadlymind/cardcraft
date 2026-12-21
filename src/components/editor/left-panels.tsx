@@ -478,7 +478,7 @@ export function DesignsPanel({ onOpen }: { onOpen: (design: Design) => void }) {
                 <CardSvg design={d} side="front" measure={browserMeasure} aria-hidden="true" className="max-h-full max-w-full rounded-[1px] ring-1 ring-black/5" />
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{d.name}</span>
+                <span translate="no" className="block truncate text-sm font-medium">{d.name}</span>
                 <span className="block text-[11px] text-muted-foreground">{d.id === currentId ? "Open now" : new Date(d.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</span>
               </span>
             </button>

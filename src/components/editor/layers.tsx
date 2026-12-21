@@ -57,7 +57,7 @@ export function Layers() {
                   )}
                 >
                   <Icon className={cn("size-3.5 shrink-0", selected ? "text-brand" : "text-muted-foreground")} />
-                  <span className="truncate">{name}</span>
+                  <span translate={el.label || el.type === "text" ? "no" : undefined} className="truncate">{name}</span>
                 </button>
                 <RowButton label={`Bring ${name} forward`} onClick={() => index > 0 && editor.commit((d) => restack(d, side, [el.id], "forward"))}>
                   <ChevronUp />
