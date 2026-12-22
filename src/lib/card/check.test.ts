@@ -122,3 +122,14 @@ describe("details from the sample", () => {
     expect(sampleFieldsShown({ ...design, sampleFields: undefined })).toEqual([]);
   });
 });
+
+it("puts the card of one person right in the design of everybody", () => {
+  const base = templateDesign("engraved");
+  const pale = patchElements({ ...base, sampleFields: [] }, "front", ["f2"], () => ({ color: "#f2f2f2" }));
+  const person = (design: Design): Design => ({ ...design, details: { ...design.details, name: "Tariq Aziz" } });
+  expect(kinds(person(pale))).toContain("contrast");
+  const fixed = fixAll(pale, { measure }, person);
+  expect(kinds(person(fixed))).toEqual([]);
+  // Only the ink has changed. The name on the design is still the one that was there.
+  expect(fixed.details).toEqual(pale.details);
+});

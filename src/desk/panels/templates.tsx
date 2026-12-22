@@ -2,10 +2,10 @@
 import { useMemo } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
-import { CardSvg } from "@/lib/card/card-svg";
 import { displayDesign } from "@/lib/card/presentation";
 import { cardOf } from "@/lib/card/team";
 import { applyTemplate, TEMPLATES } from "@/lib/card/templates";
+import { Mini } from "@/ui/mini";
 import { useLocale } from "@/use-locale";
 import { edit, thePerson, undo } from "../store";
 import { useView } from "../view";
@@ -31,8 +31,8 @@ export function TemplatesPanel() {
               }}
             >
               <span className="samples-card" data-user-content="">
-                <CardSvg design={card} side="back" measure={measure} aria-hidden="true" />
-                <CardSvg design={card} side="front" measure={measure} aria-hidden="true" />
+                <Mini design={card} side="back" measure={measure} />
+                <Mini design={card} side="front" measure={measure} />
               </span>
               <b>{template.name}</b>
             </button>

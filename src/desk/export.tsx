@@ -1,6 +1,6 @@
 "use client";
 import { ChevronLeft, ChevronRight, CircleCheck, Contact, Copy, Download, FileText, Grid2x2, Image as Picture, TriangleAlert } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { plural, t } from "@/i18n";
 import { copy, save, SendMenu, toast } from "@/kit";
 import { CardSvg } from "@/lib/card/card-svg";
@@ -266,7 +266,7 @@ export function Export() {
                   {format === "pdf" ? (
                     <PageView design={card.design} side={side} measure={measure} options={{ bleed, marks: settings.marks }} label={label(side)} />
                   ) : (
-                    <CardSvg className="page" design={card.design} side={side} measure={measure} bleed={bleed ? design.bleed : 0} role="img" aria-label={label(side)} />
+                    <CardSvg className="page" style={{ "--ratio": pixels.width / pixels.height } as CSSProperties} design={card.design} side={side} measure={measure} bleed={bleed ? design.bleed : 0} role="img" aria-label={label(side)} />
                   )}
                 </Leaf>
               ))}
@@ -312,9 +312,9 @@ export function Export() {
               value={settings.dpi}
               onChange={(dpi) => set({ dpi })}
               options={[
-                { value: 150, label: "150 dpi" },
-                { value: 300, label: "300 dpi" },
-                { value: 600, label: "600 dpi" },
+                { value: 150, label: "150 DPI" },
+                { value: 300, label: "300 DPI" },
+                { value: 600, label: "600 DPI" },
               ]}
             />
           )}

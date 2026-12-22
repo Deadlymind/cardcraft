@@ -106,7 +106,7 @@ export async function makeFiles(design: Design, person: Person | null, settings:
   const done = (files: File[]): Made => ({ files, missing: [...missing], pictured });
   const file = (bytes: BlobPart, name: string, type: string) => new File([bytes], name, { type });
   const whole = fileStem(design.name, t("Business card"));
-  const names = many ? uniqueNames(cards.map(stemOf)) : [stemOf(cards[0])];
+  const names = many ? uniqueNames(cards.map(stemOf)).map((name) => name.replace(" ", "-")) : [stemOf(cards[0])];
   /** One after the other, with a breath between them. */
   const forEach = async (make: (card: Printed, name: string) => Promise<ZipEntry[]> | ZipEntry[]): Promise<ZipEntry[]> => {
     const entries: ZipEntry[] = [];

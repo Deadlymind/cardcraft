@@ -109,7 +109,7 @@ export function CheckPanel() {
       <div className="check-what">
         <Info size={18} aria-hidden="true" />
         <p>
-          {t("It looks for letters under {size} pt, words outside the safe margin of {safe} or below something else, pictures under {dpi} dpi, weak contrast, lines under {line} pt, less than {bleed} of bleed, and QR codes that phones can't read.", {
+          {t("It looks for letters under {size} pt, words outside the safe margin of {safe} or below something else, pictures under {dpi} DPI, weak contrast, lines under {line} pt, less than {bleed} of bleed, and QR codes that phones can't read.", {
             size: LEAST.text,
             safe: formatLength(shown.safe, unit),
             dpi: LEAST.dpi,

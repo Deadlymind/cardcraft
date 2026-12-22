@@ -63,16 +63,17 @@
   bottom: 0;
   rotate: var(--back);
 }
+/* An upright card is as high as the others are with their backs, so the names stand in one line. */
 .sample[data-upright] .sample-cards svg {
-  width: 50%;
+  width: 36%;
 }
 .sample[data-upright] .sample-front {
-  left: 5%;
-  top: -6%;
+  left: 12%;
+  top: 0;
 }
 .sample[data-upright] .sample-back {
-  right: 4%;
-  bottom: -8%;
+  right: 14%;
+  bottom: 0;
 }
 .sample a:hover .sample-front,
 .sample a:focus-visible .sample-front {

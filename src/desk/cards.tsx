@@ -2,12 +2,12 @@
 import { CopyPlus, FileDown, FileInput, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { locale, plural, t } from "@/i18n";
-import { CardSvg } from "@/lib/card/card-svg";
 import { displayDesign } from "@/lib/card/presentation";
 import { sizeLabel } from "@/lib/card/sizes";
 import { hearCards } from "@/lib/card/storage";
 import type { Design } from "@/lib/card/types";
 import { Dialog } from "@/ui/dialog";
+import { Mini } from "@/ui/mini";
 import { TextField } from "@/ui/field";
 import { useLocale } from "@/use-locale";
 import { flush, listDesigns } from "./keeping";
@@ -105,7 +105,7 @@ export function Cards({ onFile }: { onFile: () => void }) {
             <li key={card.id} data-open={open || undefined}>
               <button type="button" className="cards-card" aria-label={open ? t("{name}, on the mat now", { name: card.name }) : t("Open {name}", { name: card.name })} onClick={() => void openCard(card.id)}>
                 <span data-user-content="">
-                  <CardSvg design={card} side="front" measure={measure} aria-hidden="true" />
+                  <Mini design={card} side="front" measure={measure} />
                 </span>
               </button>
               <div className="cards-words">

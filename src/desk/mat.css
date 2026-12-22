@@ -42,16 +42,23 @@
   outline: none;
   box-shadow: inset 0 0 0 3px var(--on-mat);
 }
+/* Real lines, not a pattern: a browser puts each of them on whole pixels, so all are equally thin. */
 .mat-lines {
   position: absolute;
-  left: calc(var(--ox) - 60 * var(--cell));
-  top: calc(var(--oy) - 60 * var(--cell));
-  width: calc(120 * var(--cell) + 100cqw);
-  height: calc(120 * var(--cell) + 100cqh);
-  background:
-    repeating-linear-gradient(90deg, var(--mat-line) 0 1px, transparent 1px var(--cell)),
-    repeating-linear-gradient(var(--mat-line) 0 1px, transparent 1px var(--cell));
+  inset: 0;
   pointer-events: none;
+}
+.mat-lines i {
+  position: absolute;
+  background: var(--mat-line);
+}
+.mat-lines[data-lines="x"] i {
+  inset: 0 auto 0 calc(var(--ox) + var(--n) * var(--cell));
+  width: 1px;
+}
+.mat-lines[data-lines="y"] i {
+  inset: calc(var(--oy) + var(--n) * var(--cell)) 0 auto 0;
+  height: 1px;
 }
 .mat-card {
   position: absolute;
@@ -70,7 +77,11 @@
   height: 100%;
   max-width: none;
 }
-/* The cut: dark and light, so it can be seen on every colour. */
+/* What the knife takes away is there, but pale. */
+.mat-offcut {
+  fill: var(--mat);
+  fill-opacity: 0.52;
+}
 .mat-trim,
 .mat-safe {
   fill: none;
@@ -78,9 +89,8 @@
   vector-effect: non-scaling-stroke;
 }
 .mat-trim {
-  stroke: #ffffff;
-  paint-order: stroke;
-  filter: drop-shadow(0 0 0.4px #14231f) drop-shadow(0 0 0.4px #14231f);
+  stroke: #14231f;
+  stroke-opacity: 0.6;
 }
 .mat-safe {
   stroke: #2f9c7c;
@@ -323,10 +333,8 @@
   height: 58px;
 }
 .mat-sides svg {
-  width: auto;
-  height: auto;
-  max-width: 92px;
-  max-height: 58px;
+  --mini-w: 92px;
+  --mini-h: 58px;
   box-shadow: 0 1px 2px rgb(6 24 19 / 0.5), 1px 3px 8px rgb(6 24 19 / 0.3);
 }
 .mat-sides button:hover {
@@ -432,8 +440,8 @@
     height: 32px;
   }
   .mat-sides svg {
-    max-width: 54px;
-    max-height: 32px;
+    --mini-w: 54px;
+    --mini-h: 32px;
   }
   .mat-zoom > button:not(.mat-percent) {
     display: none;

@@ -100,7 +100,7 @@ export function CardProps({ onGround }: { onGround: () => void }) {
               aria-pressed={paper === stock.color}
               onClick={() => {
                 edit((now) => onStock(now, stock.color));
-                toast(t("On {paper} paper", { paper: t(stock.name) }), { id: "paper", description: t("Inks that could not be read on it were changed."), action: { label: t("Undo"), onClick: undo } });
+                toast(t("New paper: {paper}", { paper: t(stock.name) }), { id: "paper", description: t("Inks that could not be read on it were changed."), action: { label: t("Undo"), onClick: undo } });
               }}
             >
               <span style={{ background: stock.color }} aria-hidden="true" />

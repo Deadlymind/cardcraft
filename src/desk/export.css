@@ -72,6 +72,7 @@
 }
 .export-view {
   --cell: 26px;
+  container-type: inline-size;
   position: relative;
   display: grid;
   align-content: center;
@@ -116,10 +117,10 @@
   font-weight: 600;
 }
 .leaves .page {
-  width: auto;
+  width: min(100cqw, var(--high) * var(--ratio));
   height: auto;
-  max-width: 100%;
-  max-height: var(--high);
+  max-width: none;
+  aspect-ratio: var(--ratio);
   background: #ffffff;
   box-shadow: 0 1px 2px rgb(6 24 19 / 0.5), 3px 6px 18px rgb(6 24 19 / 0.32);
 }

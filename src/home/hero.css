@@ -443,6 +443,7 @@
   .stack label,
   .stack label:nth-of-type(n) {
     position: relative;
+    inset-inline-start: 0;
     width: auto;
     height: 46px;
     padding: 0 7px 6px;

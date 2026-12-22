@@ -142,18 +142,20 @@ export function SliderField({ label, value, onChange, min, max, step = 1, digits
   );
 }
 
-interface TextProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value"> {
+interface TextProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value" | "onFocus" | "onBlur"> {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   /** Several lines. */
   rows?: number;
   aside?: ReactNode;
 }
 
-export function TextField({ label, value, onChange, rows, aside, className = "", ...rest }: TextProps) {
+export function TextField({ label, value, onChange, onFocus, onBlur, rows, aside, className = "", ...rest }: TextProps) {
   const id = useId();
-  const common = { id, value, "data-user-content": "" };
+  const common = { id, value, "data-user-content": "", onFocus, onBlur };
   return (
     <div className={`field ${className}`}>
       <span className="field-head">

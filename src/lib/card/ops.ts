@@ -367,7 +367,7 @@ export function parseCards(text: string): Design[] {
     const data: unknown = JSON.parse(text);
     const own = isRecord(data) && data.format === FILE_MARKER;
     const list = own ? (Array.isArray(data.designs) ? data.designs : [data.design]) : [data];
-    return list.slice(0, 1000).map((one) => normalizeDesign(one)).filter((one): one is Design => one !== null);
+    return list.map((one) => normalizeDesign(one)).filter((one): one is Design => one !== null);
   } catch {
     return [];
   }

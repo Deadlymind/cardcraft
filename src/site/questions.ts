@@ -17,7 +17,7 @@ export const questions: readonly Question[] = [
   {
     ask: "What does the print check look at?",
     answer:
-      "Letters under 5 points, words that touch the safe margin or lie under something else, pictures under 250 dpi at their size on the card, words that are hard to read on what is behind them, hairlines, missing bleed, and QR codes that are too fine, too pale or too tight for a phone. Click a finding to select the part it is about. Most of them have a button that puts it right.",
+      "Letters under 5 points, words that touch the safe margin or lie under something else, pictures under 250 DPI at their size on the card, words that are hard to read on what is behind them, hairlines, missing bleed, and QR codes that are too fine, too pale or too tight for a phone. Click a finding to select the part it is about. Most of them have a button that puts it right.",
   },
   {
     ask: "What do bleed, trim and safe margin mean?",

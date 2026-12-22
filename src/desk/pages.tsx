@@ -1,4 +1,5 @@
 "use client";
+import type { CSSProperties } from "react";
 import { CardSvg } from "@/lib/card/card-svg";
 import { MARK_CLEARANCE, MARK_LENGTH, markOffset, pagePadding, pdfPageSize, plateParts, type PdfOptions } from "@/lib/card/export/pdf";
 import { cutLines, type SheetLayout } from "@/lib/card/export/sheet";
@@ -33,7 +34,7 @@ export function PageView({ design, side, measure, options, plate = false, label 
     .flatMap((x) => [`M${x} ${pad - away}v${-MARK_LENGTH}`, `M${x} ${pad + design.height + away}v${MARK_LENGTH}`])
     .concat([pad, pad + design.height].flatMap((y) => [`M${pad - away} ${y}h${-MARK_LENGTH}`, `M${pad + design.width + away} ${y}h${MARK_LENGTH}`]));
   return (
-    <svg className="page" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} direction="ltr">
+    <svg className="page" style={{ "--ratio": width / height } as CSSProperties} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} direction="ltr">
       <rect width={width} height={height} fill="#ffffff" />
       <CardSvg
         design={inked(design, side, plate)}
@@ -59,7 +60,7 @@ export function SheetView({ layout, cards, side, measure, marks, label }: { layo
   const [left, right] = [layout.originX, layout.originX + layout.cols * layout.cellWidth];
   const [top, bottom] = [layout.originY, layout.originY + layout.rows * layout.cellHeight];
   return (
-    <svg className="page" viewBox={`0 0 ${layout.pageWidth} ${layout.pageHeight}`} role="img" aria-label={label} direction="ltr">
+    <svg className="page" style={{ "--ratio": layout.pageWidth / layout.pageHeight } as CSSProperties} viewBox={`0 0 ${layout.pageWidth} ${layout.pageHeight}`} role="img" aria-label={label} direction="ltr">
       <rect width={layout.pageWidth} height={layout.pageHeight} fill="#ffffff" />
       {cards.map((card, i) => {
         const column = i % layout.cols;

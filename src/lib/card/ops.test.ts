@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectColors, normalizeDesign, parseDesignFile, patchElements, recolorDesign, removeElements, restack, serializeDesign, withSide } from "./ops";
+import { collectColors, normalizeDesign, parseCards, parseDesignFile, patchElements, recolorDesign, removeElements, restack, serializeCards, serializeDesign, withSide } from "./ops";
 import { applyTemplate, createDesign, getTemplate, hasSampleDetails, templateDesign, TEMPLATES } from "./templates";
 import type { Design } from "./types";
 
@@ -111,6 +111,20 @@ describe("changes", () => {
     expect(blue.look?.foil).toBe("#1b4fbf");
     expect(collectColors(blue)).not.toContain("#2f6b57");
     expect(blue.front.elements[5]).toBe(design.front.elements[5]);
+  });
+});
+
+describe("a file with cards", () => {
+  const one = normalizeDesign(structuredClone(old), true)!;
+  it("brings back one card or many", () => {
+    expect(parseCards(serializeDesign(one)).map(({ name }) => name)).toEqual([one.name]);
+    const all = parseCards(serializeCards([one, { ...one, id: "two", name: "Two", team: { columns: ["name"], people: [{ id: "p1", copies: 4, details: { name: "Jon" } }] } }]));
+    expect(all.map(({ name }) => name)).toEqual([one.name, "Two"]);
+    expect(all[1].team?.people[0]).toMatchObject({ copies: 4, details: { name: "Jon" } });
+    expect(all[0].front).toEqual(one.front);
+  });
+  it("is refused when it is something else", () => {
+    for (const text of ["", "{", "[]", "null", "42", '{"format":"cardcraft-design"}', '{"name":"package","version":"1.0.0"}']) expect(parseCards(text), text).toEqual([]);
   });
 });
 

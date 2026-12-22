@@ -38,7 +38,7 @@ export function findingText(finding: Finding, design: Design, unit: Unit): strin
     case "contrast":
       return t("{name} is hard to read here. Its contrast is {ratio} to 1.", { name, ratio: number(value, 1) });
     case "dpi":
-      return t("{name} has {dpi} dpi at this size. Print needs 250.", { name, dpi: number(Math.floor(value), 0) });
+      return t("{name} has {dpi} DPI at this size. Print needs 250.", { name, dpi: number(Math.floor(value), 0) });
     case "edge":
       return t("{name} stops at the cutting line. It should run out into the bleed.", { name });
     case "thin":

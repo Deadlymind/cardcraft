@@ -7,12 +7,12 @@ import { boxOf } from "@/lib/card/extent";
 import { boundsOf, centerOf, rotatePoint, unionBounds, type Bounds, type Box, type Point } from "@/lib/card/geometry";
 import { elementName, mapElements } from "@/lib/card/ops";
 import { isRendered } from "@/lib/card/text";
-import type { CardElement } from "@/lib/card/types";
+import type { CardElement, Design } from "@/lib/card/types";
 import { type Frame, frameOf, held, LARGEST, look, looking, useLooking, zoomed } from "./camera";
 import { angleTo, extentOf, type Gap, gapsOf, grown, type Guide, type Handle, type Lines, linesOf, moveBy, partAt, partsIn, pull, resized, restingLines, tidy, turned, TYPE_SIZE } from "./gestures";
 import { Marks } from "./marks";
 import { usePrefs } from "./prefs";
-import { Ruler } from "./rulers";
+import { Ruler, Squares } from "./rulers";
 import { sayLocked } from "./commands";
 import { desk, drag, drop, grab, letGo, pick, pickAlso, useDesk, write } from "./store";
 import { useView, type View } from "./view";
@@ -37,6 +37,9 @@ type Gesture =
   | { kind: "frame"; from: Point; base: readonly string[] }
   | { kind: "pan"; from: Point; x: number; y: number }
   | { kind: "pinch"; far: number; scale: number; middle: Point; x: number; y: number };
+
+/** What lies outside the cut: the card with its bleed, less the card. */
+const offcut = ({ width: w, height: h, bleed: b }: Design): string => `M${-b} ${-b}h${w + b * 2}v${h + b * 2}h${-w - b * 2}zM0 0v${h}h${w}v${-h}z`;
 
 const linesOfAll = (b: Bounds, own: CardElement[], view: View): Lines =>
   own.length === 1 ? linesOf(own[0], view.shown, view.measure) : { xs: [b.x1, (b.x1 + b.x2) / 2, b.x2], ys: [b.y1, (b.y1 + b.y2) / 2, b.y2] };
@@ -406,10 +409,16 @@ export function Mat({ children }: { children?: React.ReactNode }) {
       <p className="unseen" aria-live="polite" data-user-content="">
         {chosen.map((el) => elementName(el, shown.details)).join(", ")}
       </p>
-      <div className="mat-lines" aria-hidden="true" />
+      <Squares axis="x" frame={frame} length={room?.w} />
+      <Squares axis="y" frame={frame} length={room?.h} />
       <div className="mat-card" data-bleed={prefs.showBleed || undefined} data-user-content="">
         <CardSvg design={shown} side={side} measure={measure} bleed={prefs.showBleed ? shown.bleed : 0} omit={writing ? [writing] : undefined} role="img" aria-label={side === "front" ? t("Front of {name}", { name: shown.name }) : t("Back of {name}", { name: shown.name })}>
-          {prefs.showBleed && shown.bleed > 0 && <rect className="mat-trim" width={shown.width} height={shown.height} />}
+          {prefs.showBleed && shown.bleed > 0 && (
+            <>
+              <path className="mat-offcut" d={offcut(shown)} />
+              <rect className="mat-trim" width={shown.width} height={shown.height} />
+            </>
+          )}
           {prefs.showSafe && shown.safe > 0 && <rect className="mat-safe" x={shown.safe} y={shown.safe} width={shown.width - shown.safe * 2} height={shown.height - shown.safe * 2} />}
         </CardSvg>
       </div>

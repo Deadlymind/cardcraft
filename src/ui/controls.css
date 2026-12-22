@@ -511,3 +511,12 @@
     height: 44px;
   }
 }
+
+/* A small picture of a card (mini.tsx). */
+.mini {
+  flex: none;
+  width: min(var(--mini-w), var(--mini-h) * var(--ratio));
+  height: auto;
+  max-width: none;
+  aspect-ratio: var(--ratio);
+}

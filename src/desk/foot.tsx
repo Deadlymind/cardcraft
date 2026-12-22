@@ -2,9 +2,9 @@
 import { Minus, Plus } from "lucide-react";
 import { t } from "@/i18n";
 import { Keys } from "@/kit";
-import { CardSvg } from "@/lib/card/card-svg";
 import { sizeLabel } from "@/lib/card/sizes";
 import { Menu } from "@/ui/menu";
+import { Mini } from "@/ui/mini";
 import { frameOf, FULL, showAll, useLooking, zoomStep, zoomTo } from "./camera";
 import { usePrefs } from "./prefs";
 import { pick, put, turn, useDesk } from "./store";
@@ -23,7 +23,7 @@ export function Foot() {
         <button type="button" aria-label="Zoom out" title={t("Zoom out")} onClick={() => zoomStep(shown, false)}>
           <Minus size={18} aria-hidden="true" />
         </button>
-        <Menu className="mat-percent" name={percent === null ? t("Zoom: the whole card") : t("Zoom: {percent} %", { percent })} button={percent === null ? t("Fit") : <span translate="no">{percent} %</span>}>
+        <Menu className="mat-percent" name={`${t("Zoom")}: ${percent === null ? t("Fit") : `${percent} %`}`} button={percent === null ? t("Fit") : <span translate="no">{percent} %</span>}>
           <div className="mat-menu">
             <button type="button" data-close="" onClick={showAll}>
               Show the whole card <Keys combination="0" />
@@ -51,14 +51,14 @@ export function Foot() {
         {(["front", "back"] as const).map((which) => (
           <button key={which} type="button" aria-pressed={side === which} onClick={() => turn(which)}>
             <span>
-              <CardSvg design={shown} side={which} measure={measure} aria-hidden="true" />
+              <Mini design={shown} side={which} measure={measure} />
             </span>
             {which === "front" ? "Front" : "Back"}
           </button>
         ))}
         <button type="button" aria-haspopup="dialog" title={t("Look at the card from all sides")} onClick={() => put({ window: "preview" })}>
           <span className="mat-space">
-            <CardSvg design={shown} side="front" measure={measure} aria-hidden="true" />
+            <Mini design={shown} side="front" measure={measure} />
           </span>
           3D preview
         </button>
