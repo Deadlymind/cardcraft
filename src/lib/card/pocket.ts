@@ -1,13 +1,12 @@
-import type { Kept, Pocket } from "@/kit/keep";
+import { normalizeDesign } from "./ops";
 import type { Design } from "./types";
 
 /**
- * What was changed in the moment a page closes. The storage may not get it in time, so a copy goes to
- * localStorage, which is written at once. That has little room: a large picture is only named in the copy,
- * and comes back from the stored card, which has had it since it was added.
+ * What a page leaves behind when it closes. The storage answers later, and a page that is closing may not live
+ * to hear whether it has the card. localStorage is written at once, so a copy stays there until it is known.
+ * That place has little room: a large picture is only named in the copy, and comes back from the stored cards,
+ * which have had it since it was added.
  */
-export type LastCopy = Kept<Design> & { beside?: boolean };
-
 const PREFIX = "cardcraft:last:";
 const ROOM = 500_000;
 const LARGE = 40_000;
@@ -24,17 +23,17 @@ function markOf(picture: string): string {
 }
 const isLarge = (value: unknown): value is string => typeof value === "string" && value.length > LARGE && value.startsWith("data:");
 
-export function pack(copy: LastCopy): string {
-  const heavy = picturesOf(copy.value).reduce((sum, { length }) => sum + length, 0) > ROOM / 2;
-  return JSON.stringify(copy, (_key, value: unknown) => (heavy && isLarge(value) ? markOf(value) : value));
+export function pack(design: Design): string {
+  const heavy = picturesOf(design).reduce((sum, { length }) => sum + length, 0) > ROOM / 2;
+  return JSON.stringify(design, (_key, value: unknown) => (heavy && isLarge(value) ? markOf(value) : value));
 }
 
-/** `stored` is the same card as the storage has it. Without a picture that is missing there, the part is left out. */
-export function unpack(text: string, stored: Design | null): LastCopy | null {
-  const known = new Map((stored ? picturesOf(stored) : []).filter(isLarge).map((picture) => [markOf(picture), picture]));
+/** Large pictures come from the `stored` cards. Without a picture that is missing there, the part is left out. */
+export function unpack(text: string, stored: readonly Design[]): Design | null {
+  const named = text.includes('"picture:') ? stored.flatMap(picturesOf).filter(isLarge) : [];
+  const known = new Map(named.map((picture) => [markOf(picture), picture]));
   try {
-    const copy: unknown = JSON.parse(text, (_key, value: unknown) => (typeof value === "string" ? (known.get(value) ?? value) : value));
-    return copy && typeof copy === "object" && typeof (copy as LastCopy).at === "number" ? (copy as LastCopy) : null;
+    return normalizeDesign(JSON.parse(text, (_key, value: unknown) => (typeof value === "string" ? (known.get(value) ?? value) : value)), true);
   } catch {
     return null;
   }
@@ -49,7 +48,7 @@ export function leftBehind(): string[] {
   }
 }
 
-export function lastCopy(id: string, stored: Design | null): LastCopy | null {
+export function lastCopy(id: string, stored: readonly Design[] = []): Design | null {
   try {
     return unpack(localStorage.getItem(PREFIX + id) ?? "", stored);
   } catch {
@@ -57,24 +56,22 @@ export function lastCopy(id: string, stored: Design | null): LastCopy | null {
   }
 }
 
-/** For the keeper of the kit. It finds nothing here: the storage has looked before a card is shown. */
-export const cardPocket: Pocket = {
-  read: () => null,
-  write(id, copy) {
-    try {
-      const text = pack(copy as LastCopy);
-      if (text.length > ROOM) throw new Error("no room");
-      localStorage.setItem(PREFIX + id, text);
-    } catch {
-      // The storage is asked as well.
-      cardPocket.remove(id);
-    }
-  },
-  remove(id, at) {
-    try {
-      if (at === undefined || lastCopy(id, null)?.at === at) localStorage.removeItem(PREFIX + id);
-    } catch {
-      // Nothing can be stored here, so nothing is.
-    }
-  },
-};
+export function leaveCopy(design: Design): void {
+  try {
+    const text = pack(design);
+    if (text.length > ROOM) throw new Error("no room");
+    localStorage.setItem(PREFIX + design.id, text);
+  } catch {
+    // An older copy must not win over what is being stored now.
+    dropCopy(design.id);
+  }
+}
+
+/** With `at` only the copy of that moment goes. */
+export function dropCopy(id: string, at?: number): void {
+  try {
+    if (at === undefined || lastCopy(id)?.updatedAt === at) localStorage.removeItem(PREFIX + id);
+  } catch {
+    // Nothing can be stored here, so nothing is.
+  }
+}

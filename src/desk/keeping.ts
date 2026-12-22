@@ -1,8 +1,8 @@
 "use client";
 import { t } from "@/i18n";
-import { type Kept, Keeper } from "@/kit/keep";
+import { Keeper } from "@/kit/keep";
 import { hasLinkedImages, inlineImages } from "@/lib/card/image";
-import { cardPocket, picturesOf } from "@/lib/card/pocket";
+import { picturesOf } from "@/lib/card/pocket";
 import { cardShelf, deleteDesigns, getCurrentId, hearCards, listDesigns, readDesign, saveDesigns, setCurrentId } from "@/lib/card/storage";
 import { createDesign, TEMPLATES } from "@/lib/card/templates";
 import { uid, type Design, type Side } from "@/lib/card/types";
@@ -30,7 +30,6 @@ function follow(design: Design, at: number | null, touched: boolean): void {
     wait: 700,
     now: () => (begun ? Date.now() : 0),
     shelf: cardShelf,
-    pocket: cardPocket,
     tell: ({ savedAt, pending, refused }) => {
       // Another card may lie there by now. The same one may have been left for another page and still gets its answer.
       if (theCard().id !== design.id) return;
@@ -51,7 +50,7 @@ function follow(design: Design, at: number | null, touched: boolean): void {
     pictures = next;
   });
   put({ saved: { at, pending: false, refused: false }, touched });
-  // What the keeper finds in the storage is the card that was just read. It only has to know that it may begin.
+  // The card was just read, so the keeper finds nothing to give back. It only has to know that it may begin.
   void mine.open().finally(() => {
     begun = true;
   });
@@ -185,5 +184,4 @@ export function openDesk(): () => void {
   };
 }
 
-export type { Kept };
 export { deleteDesigns, listDesigns, saveDesigns };

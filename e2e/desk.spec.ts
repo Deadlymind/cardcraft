@@ -232,6 +232,30 @@ test("a large photo does not cost the last letters before a reload", async ({ pa
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("cardcraft:last:")))).toEqual([]);
 });
 
+test("a storage that is too slow for a closing page does not cost the last words", async ({ page }) => {
+  // On the first visit nothing arrives in the storage, and nobody says so.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("been here")) return;
+    sessionStorage.setItem("been here", "yes");
+    IDBObjectStore.prototype.put = () => ({}) as IDBRequest<IDBValidKey>;
+    const own = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, "oncomplete")!;
+    Object.defineProperty(IDBTransaction.prototype, "oncomplete", {
+      ...own,
+      set(this: IDBTransaction, hear: unknown) {
+        if (this.mode === "readonly") own.set!.call(this, hear);
+      },
+    });
+  });
+  await openDesk(page);
+  await panel(page).getByLabel("Full name", { exact: true }).fill("Nora Field");
+  // The pause after a change is over, so the card is on its way, and the desk waits for an answer.
+  await settle(page, 1_200);
+  await expect(state(page)).toHaveText("Saving…");
+  await page.reload();
+  await expect(card(page)).toContainText("Nora Field");
+  await expect(state(page)).toHaveText("Saved in this browser");
+});
+
 test("pictures come from anywhere, and the wrong files are named", async ({ page }) => {
   await openDesk(page);
   await dropped(page, [png(120, 90, undefined, "stamp.png")]);
@@ -302,13 +326,24 @@ test("the preview shows thickness, edge and foil, and the PDF brings a page for 
   await openDesk(page);
   await page.getByRole("button", { name: "3D preview" }).click();
   const dialog = windowOf(page, "3D preview");
-  await settle(page, 600);
+  // However the card is turned, none of its corners leaves the mat.
+  const whole = async () => {
+    await settle(page, 600);
+    const [room, box] = await dialog.locator(".preview-stage").evaluate((stage) => [stage, stage.querySelector(".preview-card")!].map((el) => el.getBoundingClientRect().toJSON()));
+    expect(box.top).toBeGreaterThan(room.top);
+    expect(box.bottom).toBeLessThan(room.bottom);
+    expect(box.height).toBeGreaterThan(room.height / 2);
+  };
+  await whole();
   await shoot(page, "preview-front");
+  await dialog.getByRole("group", { name: "The card in space" }).focus();
+  for (const way of ["ArrowUp", "ArrowUp", "ArrowUp", "ArrowLeft", "ArrowLeft", "ArrowLeft"]) await page.keyboard.press(way);
+  await whole();
   await choice(dialog, "Edge").check();
   await dialog.getByRole("textbox", { name: "Paper thickness" }).fill("1.8");
   await expect(dialog.getByText("Several sheets glued together")).toBeVisible();
   await dialog.getByRole("textbox", { name: "Colour of the edge" }).fill("#c79a3b");
-  await settle(page, 600);
+  await whole();
   await shoot(page, "preview-edge");
   await choice(dialog, "Raised varnish").check();
   await dialog.getByRole("checkbox", { name: "Ida Marlow" }).check();

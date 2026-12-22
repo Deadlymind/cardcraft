@@ -29,7 +29,6 @@
   width: 100%;
   display: grid;
   place-items: center;
-  perspective: 1500px;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -48,10 +47,14 @@
   --thick: max(0.7px, var(--s) * var(--t));
   --z: 0deg;
   --lift: 0px;
+  /* How tall the card looks once it is turned, in points. It steps back as far as it has to, so that no corner leaves the mat. */
+  --nod: calc(sin(var(--x)) * sin(var(--y)));
+  --tall: calc(var(--h) * max(cos(var(--x)), -1 * cos(var(--x))) + var(--w) * max(var(--nod), -1 * var(--nod)));
+  --back: min(0px, 500cqh - 6 * var(--s) * var(--tall));
   width: calc(var(--s) * var(--w));
   height: calc(var(--s) * var(--h));
   transform-style: preserve-3d;
-  transform: translateZ(var(--lift)) rotateX(var(--x)) rotateY(var(--y)) rotateZ(var(--z));
+  transform: perspective(500cqh) translateZ(calc(var(--lift) + var(--back))) rotateX(var(--x)) rotateY(var(--y)) rotateZ(var(--z));
 }
 .preview-card .raised {
   filter: drop-shadow(-0.35px -0.35px 0.1px rgb(255 255 255 / 0.85)) drop-shadow(0.45px 0.5px 0.35px rgb(10 24 20 / 0.6));
@@ -80,6 +83,7 @@
   font-size: 15px;
 }
 .preview-list legend {
+  padding: 0;
   color: var(--soft);
   font-size: 14px;
   font-weight: 550;

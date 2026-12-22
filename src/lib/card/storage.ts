@@ -1,7 +1,7 @@
 import { t } from "@/i18n";
-import type { Kept, Shelf } from "@/kit/keep";
+import { asideOf, earlyOf, type Kept, type Shelf } from "@/kit/keep";
 import { normalizeDesign } from "./ops";
-import { cardPocket, lastCopy, leftBehind } from "./pocket";
+import { dropCopy, lastCopy, leaveCopy, leftBehind } from "./pocket";
 import type { Design } from "./types";
 
 /**
@@ -16,6 +16,25 @@ const CURRENT_KEY = "cardcraft:current";
 const memory = new Map<string, Design>();
 let base: IDBDatabase | null = null;
 let opening: Promise<IDBDatabase> | undefined;
+
+/** Cards that the storage has not confirmed yet. */
+const running = new Set<readonly Design[]>();
+/** The page is closing or in the background, where the browser may end it at any time. */
+let leaving = false;
+if (typeof window !== "undefined") {
+  const leave = () => {
+    leaving = true;
+    for (const designs of running) designs.forEach(leaveCopy);
+  };
+  const turn = () => {
+    if (document.visibilityState === "hidden") leave();
+    else leaving = false;
+  };
+  // In the capture phase: the desk, which stores its last change at this moment, finds `leaving` set already.
+  window.addEventListener("pagehide", leave, true);
+  window.addEventListener("pageshow", turn, true);
+  document.addEventListener("visibilitychange", turn, true);
+}
 
 function openDb(): Promise<IDBDatabase> {
   opening ??= new Promise((resolve, reject) => {
@@ -75,33 +94,37 @@ async function lookUp(id: string): Promise<Design | null> {
   return normalizeDesign(raw, true);
 }
 
-/** What a page changed while it closed is stored now, before any card is read. */
+async function lookThrough(): Promise<Design[]> {
+  const raw = await ask<unknown[]>((store) => store.getAll() as IDBRequest<unknown[]>).catch(() => [...memory.values()]);
+  return raw.map((one) => normalizeDesign(one, true)).filter((one): one is Design => one !== null);
+}
+
+/** What closed pages have left behind is stored now, before any card is read. */
 async function collect(): Promise<void> {
-  for (const id of leftBehind()) {
-    const stored = await lookUp(id);
-    const copy = lastCopy(id, stored);
-    const design = copy && normalizeDesign({ ...copy.value, updatedAt: copy.at }, true);
-    if (copy && design && design.updatedAt !== stored?.updatedAt) {
+  const ids = leftBehind();
+  if (!ids.length) return;
+  const cards = await lookThrough();
+  const have = new Map(cards.map((card) => [card.id, card]));
+  for (const id of ids) {
+    const copy = lastCopy(id, cards);
+    const stored = have.get(id);
+    if (copy && copy.updatedAt !== stored?.updatedAt) {
       // Another tab may have stored its own changes since. Neither version is lost.
-      const card = copy.beside || (stored && stored.updatedAt > copy.at) ? second(design) : design;
+      const card = stored && stored.updatedAt > copy.updatedAt ? second(copy) : copy;
       try {
-        if (card === design || !(await lookUp(card.id))) await saveDesigns([card]);
+        if (card === copy || !have.has(card.id)) await saveDesigns([card]);
       } catch {
         continue;
       }
     }
-    cardPocket.remove(id, copy?.at);
+    dropCopy(id, copy?.updatedAt);
   }
 }
 
 /** All saved cards, the latest first. */
 export async function listDesigns(): Promise<Design[]> {
   await collect();
-  const raw = await ask<unknown[]>((store) => store.getAll() as IDBRequest<unknown[]>).catch(() => [...memory.values()]);
-  return raw
-    .map((one) => normalizeDesign(one, true))
-    .filter((one): one is Design => one !== null)
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+  return (await lookThrough()).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export async function readDesign(id: string): Promise<Design | null> {
@@ -141,19 +164,30 @@ const announce = (news: CardNews[]) => {
 // Writing
 // ---------------------------------------------------------------------------------------------
 
-export async function saveDesigns(designs: readonly Design[]): Promise<void> {
+/** Stores cards, also when the page closes right after the call. `work` puts them into the storage. */
+async function keep(designs: readonly Design[], work: (store: IDBObjectStore, commit: () => void) => void): Promise<void> {
   for (const design of designs) memory.set(design.id, design);
-  await change((store, commit) => {
+  running.add(designs);
+  if (leaving) designs.forEach(leaveCopy);
+  try {
+    await change(work);
+    for (const { id, updatedAt } of designs) dropCopy(id, updatedAt);
+  } finally {
+    running.delete(designs);
+  }
+  announce(designs.map(({ id, updatedAt }) => ({ id, at: updatedAt })));
+}
+
+export const saveDesigns = (designs: readonly Design[]): Promise<void> =>
+  keep(designs, (store, commit) => {
     for (const design of designs) store.put(design);
     commit();
   });
-  announce(designs.map(({ id, updatedAt }) => ({ id, at: updatedAt })));
-}
 
 export async function deleteDesigns(ids: readonly string[]): Promise<void> {
   for (const id of ids) {
     memory.delete(id);
-    cardPocket.remove(id);
+    dropCopy(id);
   }
   await change((store, commit) => {
     for (const id of ids) store.delete(id);
@@ -162,24 +196,34 @@ export async function deleteDesigns(ids: readonly string[]): Promise<void> {
   announce(ids.map((id) => ({ id, at: null })));
 }
 
-const ASIDE = "~other";
 /** The version of another tab becomes a card of its own, and the same version only one. */
 const second = (design: Design): Design => ({ ...design, id: `${design.id.slice(0, 40)}-${design.updatedAt.toString(36)}`, name: t("{name} (other tab)", { name: design.name }).slice(0, 80), sampleName: undefined, sampleCopy: undefined });
-const stamped = (kept: Kept<Design>): Design => ({ ...kept.value, updatedAt: kept.at });
+/** What the keeper wants to put beside a card, under one of these endings. */
+const besides = [asideOf(""), earlyOf("")];
+const cardOf = (key: string, value: unknown): Design => {
+  const { at, value: design } = value as Kept<Design>;
+  const card = { ...design, updatedAt: at };
+  return besides.some((end) => key.endsWith(end)) ? second(card) : card;
+};
 
 /** Lets the keeper of the kit write cards into this storage. Its key is the id of the card. */
 export const cardShelf: Shelf = {
-  async read(key) {
-    if (key.endsWith(ASIDE)) return undefined;
-    const design = await readDesign(key);
-    return design ? ({ version: 1, at: design.updatedAt, value: design } satisfies Kept<Design>) : undefined;
+  // The desk has read the card itself before it asks the keeper to look after it.
+  read: () => Promise.resolve(undefined),
+  // An entry without a value would remove a card. Only the window My cards does that.
+  write: (entries) => saveDesigns(entries.flatMap(([key, value]) => (value === undefined ? [] : [cardOf(key, value)]))),
+  replace(key, value) {
+    const mine = cardOf(key, value);
+    return keep([mine], (store, commit) => {
+      const before = store.get(key) as IDBRequest<unknown>;
+      before.onsuccess = () => {
+        const theirs = normalizeDesign(before.result, true);
+        store.put(mine);
+        if (theirs) store.put(second(theirs));
+        commit();
+      };
+    });
   },
-  write: (entries) => saveDesigns(entries.map(([key, value]) => (key.endsWith(ASIDE) ? second(stamped(value as Kept<Design>)) : stamped(value as Kept<Design>)))),
-  async replace(key, value) {
-    const theirs = await readDesign(key);
-    await saveDesigns([stamped(value as Kept<Design>), ...(theirs ? [second(theirs)] : [])]);
-  },
-  remove: (keys) => deleteDesigns(keys.filter((key) => !key.endsWith(ASIDE))),
 };
 
 /** The card to go on with: the one of this tab, or the one that was open last. */

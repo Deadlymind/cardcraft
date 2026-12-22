@@ -644,12 +644,14 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(.desk-side, .pre
 .row .choice .either label {
   padding-inline: 14px;
 }
+/* The six ways to line up stay in one row. */
 .signs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 44px));
   margin-inline: -8px;
 }
 .signs .sign {
+  width: auto;
   height: 42px;
 }
 .group > .plain {
