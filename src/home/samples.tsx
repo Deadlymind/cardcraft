@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { t } from "@/i18n";
 import { CardSvg } from "@/lib/card/card-svg";
 import { displayDesign } from "@/lib/card/presentation";
@@ -34,14 +35,14 @@ function Sample({ template, i }: { template: Template; i: number }) {
   const [front, back] = lie[i % lie.length];
   return (
     <li className="sample" data-upright={template.vertical || undefined} style={{ "--front": `${front}deg`, "--back": `${back}deg` } as React.CSSProperties}>
-      <a href={`/editor/?template=${template.id}`}>
+      <Link href={`/editor/?template=${template.id}`} prefetch={false}>
         <span className="sample-cards" data-user-content="">
           <CardSvg design={design} side="back" measure={measure} aria-hidden="true" className="sample-back" />
           <CardSvg design={design} side="front" measure={measure} aria-hidden="true" className="sample-front" />
         </span>
         <span className="sample-name">{template.name}</span>
         <span className="sample-what">{template.description}</span>
-      </a>
+      </Link>
     </li>
   );
 }

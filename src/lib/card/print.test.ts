@@ -62,7 +62,7 @@ describe("a card in another size", () => {
         const before = from.front.elements[i];
         if (el.type === "qr" || el.type === "icon") expect(el.w / el.h, `${size} ${el.id}`).toBeCloseTo(before.w / before.h, 5);
         if (el.type === "qr") expect(el.w).toBeCloseTo(before.w * scale, 5);
-        if (el.type === "text") expect(el.size, `${size} ${el.id}`).toBeGreaterThanOrEqual(Math.min(5, before.size) - 0.001);
+        if (el.type === "text" && before.type === "text") expect(el.size, `${size} ${el.id}`).toBeGreaterThanOrEqual(Math.min(5, before.size) - 0.001);
       });
     }
   });

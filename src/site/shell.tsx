@@ -1,6 +1,7 @@
 "use client";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { ThemeProvider, useTheme } from "next-themes";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { LanguageMenu } from "@/app/language";
@@ -11,9 +12,9 @@ import "./shell.css";
 function Links({ onLeave }: { onLeave?: () => void }) {
   const route = usePathname().replace(/\/?$/, "/");
   return pages.map(({ href, title }) => (
-    <a key={href} href={href} aria-current={route === href ? "page" : undefined} onClick={onLeave}>
+    <Link key={href} href={href} aria-current={route === href ? "page" : undefined} onClick={onLeave}>
       {title}
-    </a>
+    </Link>
   ));
 }
 
@@ -23,10 +24,11 @@ function Header() {
   const close = () => menu.current?.close();
   return (
     <header className="top">
-      <a href="/" className="brand" translate="no">
+      <Link href="/" className="brand" translate="no">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small drawing that needs no loader */}
         <img src="/icon.svg" alt="" width={34} height={34} />
         {product.name}
-      </a>
+      </Link>
       <nav className="top-links" aria-label="Pages">
         <Links />
       </nav>
@@ -53,9 +55,9 @@ function Header() {
           <X size={22} aria-hidden="true" />
         </button>
         <nav aria-label="Pages">
-          <a href="/" onClick={close}>
+          <Link href="/" onClick={close}>
             Home
-          </a>
+          </Link>
           <Links onLeave={close} />
         </nav>
       </dialog>
@@ -68,8 +70,8 @@ function Footer() {
     <footer className="foot">
       <p>Your cards and everybody on them stay on this device.</p>
       <nav aria-label="Footer">
-        <a href="/privacy/">Privacy</a>
-        <a href="/faq/">FAQ</a>
+        <Link href="/privacy/">Privacy</Link>
+        <Link href="/faq/">FAQ</Link>
         <a href={product.source} target="_blank" rel="noreferrer">
           View source
         </a>

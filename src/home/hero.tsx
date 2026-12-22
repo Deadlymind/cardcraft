@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { type PointerEvent, type Ref, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { CardSvg } from "@/lib/card/card-svg";
@@ -170,9 +171,9 @@ export function Hero() {
 
           <div className="hero-words">
             <p>Write your name and your job on it. The back and the QR code follow as you type.</p>
-            <a className="btn" href="/editor/?card=mine" onClick={() => handOver(visitor)}>
+            <Link className="btn" href="/editor/?card=mine" onClick={() => handOver(visitor)}>
               Open this card in the editor
-            </a>
+            </Link>
           </div>
         </div>
       </div>

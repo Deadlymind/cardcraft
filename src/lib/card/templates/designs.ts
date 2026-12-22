@@ -20,7 +20,7 @@ export interface Template {
   brand: string;
   vertical?: boolean;
   details: Details;
-  build: () => { front: Side; back: Side; look?: Partial<Look> };
+  build: () => { front: Side; back: Side; look?: Look };
 }
 
 const details = (d: Partial<Details>): Details => ({ ...EMPTY_DETAILS, ...d });

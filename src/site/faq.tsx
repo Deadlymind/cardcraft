@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { questions } from "./questions";
 import "./pages.css";
 
@@ -8,9 +9,9 @@ export function Faq() {
       <div className="faq-side">
         <h1>Questions about cards, print and privacy</h1>
         <p>If yours is not here, the editor may answer it faster than a page can.</p>
-        <a className="btn" href="/editor/">
+        <Link className="btn" href="/editor/">
           Open the editor
-        </a>
+        </Link>
       </div>
       <div className="faq-sheet">
         {questions.map(({ ask, answer }) => (

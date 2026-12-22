@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { CardSvg } from "@/lib/card/card-svg";
@@ -47,12 +48,12 @@ export function NotFound() {
     <Lost title="Page not found" card={<Nobody />}>
       <p>There is no page at this address. It may have moved, or a letter in the link is wrong.</p>
       <p className="lost-links">
-        <a className="btn" href="/">
+        <Link className="btn" href="/">
           Back to the start page
-        </a>
-        <a className="link" href="/editor/">
+        </Link>
+        <Link className="link" href="/editor/">
           Open the editor
-        </a>
+        </Link>
       </p>
     </Lost>
   );
@@ -67,9 +68,9 @@ export function Broken({ again }: { again: () => void }) {
         <button type="button" className="btn" onClick={again}>
           Try again
         </button>
-        <a className="link" href="/privacy/">
+        <Link className="link" href="/privacy/">
           See what is saved
-        </a>
+        </Link>
       </p>
     </Lost>
   );
