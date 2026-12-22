@@ -160,6 +160,13 @@ describe("lining up", () => {
     const { x } = linedUp([el], "right", room(el)).get("a")!;
     expect(x + 150).toBeCloseTo(190);
   });
+  it("keeps words in line when a longer name takes their place", () => {
+    const el = words("a", 20, 20, 150, { align: "right" });
+    expect(linedUp([el], "left", room(el)).get("a")).toEqual({ x: 10, y: 20, align: "left" });
+    expect(linedUp([el], "middle", room(el)).get("a")).toEqual({ x: 25, y: 20, align: "center" });
+    // A paragraph keeps the look of its lines, and turned words their box.
+    for (const more of [{ text: "One line\nand another" }, { rotation: 90 }]) expect(linedUp([{ ...el, ...more } as CardElement], "left", room(el)).get("a")?.align).toBeUndefined();
+  });
   it("puts the same space between three", () => {
     const row = [box("a", 0, 0, 10, 10), box("b", 15, 0, 10, 10), box("c", 90, 0, 10, 10)];
     expect(Object.fromEntries(spreadOut(row, "x", room(...row)))).toEqual({ b: { x: 45, y: 0 } });

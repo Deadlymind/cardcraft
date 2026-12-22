@@ -1,5 +1,5 @@
 "use client";
-import { Plus } from "lucide-react";
+import { Contact, Plus } from "lucide-react";
 import { locale, t } from "@/i18n";
 import { toast } from "@/kit";
 import { newText } from "@/lib/card/factory";
@@ -44,7 +44,7 @@ function Field({ field }: { field: FieldKey }) {
 }
 
 /** Who the card belongs to. Everything written here is on both sides and in the QR code at once. */
-export function DetailsPanel() {
+export function DetailsPanel({ onFile }: { onFile: () => void }) {
   const { design, shown } = useView();
   const person = useDesk((s) => s.person);
   const own = design.team?.people.find(({ id }) => id === person);
@@ -60,6 +60,10 @@ export function DetailsPanel() {
       {FIELD_KEYS.filter((key) => !columns.includes(key)).map((key) => (
         <Field key={key} field={key} />
       ))}
+      <button type="button" className="plain panel-wide" title={t("A .vcf from your phone or your address book")} onClick={onFile}>
+        <Contact size={18} aria-hidden="true" />
+        Fill in from a contact file
+      </button>
       {sample.length > 0 && (
         <div className="panel-note">
           <p>{sample.length === FIELD_KEYS.length ? t("All of these are made up. Write yours over them.") : t("Still made up: {list}", { list })}</p>

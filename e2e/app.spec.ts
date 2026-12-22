@@ -54,7 +54,7 @@ test("needs nothing but the keyboard", async ({ page }) => {
   // N goes from part to part. The corner comes first, then the name.
   await page.keyboard.press("n");
   await page.keyboard.press("n");
-  await expect(props(page).getByLabel("Name of this layer")).toHaveValue("Ida Marlow");
+  await expect(props(page).getByLabel("Name of this layer")).toHaveValue("Name: Ida Marlow");
   const left = props(page).getByLabel("From the left", { exact: true });
   const before = Number(await left.inputValue());
   await page.keyboard.press("Shift+ArrowRight");
@@ -112,7 +112,7 @@ test.describe("on a phone", () => {
     // One tap chooses a part, two write on it.
     const name = await middle(words(page, "Nora Field"));
     await page.touchscreen.tap(name.x, name.y);
-    await expect(props(page).getByLabel("Name of this layer")).toHaveValue("Nora Field");
+    await expect(props(page).getByLabel("Name of this layer")).toHaveValue("Name: Nora Field");
     await settle(page, 200);
     await shoot(page, "phone-part");
     await page.touchscreen.tap(name.x, name.y);
@@ -167,6 +167,7 @@ test("opens the cards that the version before stored", async ({ page }) => {
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), cards.getByRole("button", { name: "Open a card file" }).click()]);
   await chooser.setFiles({ name: "from-a-file.cardcraft.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(old.file)) });
   await expect(page.getByLabel("Card name")).toHaveValue("From a file");
-  await expect(card(page)).toContainText("Tomas Reeve");
+  // This one is set in capitals.
+  await expect(card(page)).toContainText("TOMAS REEVE");
   await expect.poll(async () => (await stored(page)).length).toBe(3);
 });

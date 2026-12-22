@@ -43,7 +43,7 @@ function Ready({ everyone }: { everyone: boolean }) {
   const real = findings.filter(({ note }) => !note).length;
   const sample = findings.find(({ kind }) => kind === "sample");
   const troubled = everyone && counts ? [...counts.values()].filter(Boolean).length : 0;
-  const waiting = everyone && !counts;
+  const waiting = !measure || (everyone && !counts);
   const bad = everyone ? troubled > 0 : real > 0;
   return (
     <div className="ready">
@@ -51,7 +51,7 @@ function Ready({ everyone }: { everyone: boolean }) {
         {bad ? <TriangleAlert size={20} aria-hidden="true" /> : waiting ? null : <CircleCheck size={20} aria-hidden="true" />}
         <span>
           {waiting
-            ? t("Looking at every card…")
+            ? everyone ? t("Looking at every card…") : t("Looking at the card…")
             : !bad
               ? t("The print check found nothing to ask about.")
               : everyone

@@ -2,6 +2,7 @@
 import { plural, t } from "@/i18n";
 import { type How, toast } from "@/kit";
 import { newImage } from "@/lib/card/factory";
+import { readContacts } from "@/lib/card/contacts";
 import { fileToImage, IMAGE_TYPES, type LoadedImage } from "@/lib/card/image";
 import { addElements, patchElements, withSide } from "@/lib/card/ops";
 import { cardError } from "@/lib/card/presentation";
@@ -12,18 +13,22 @@ import { freePlace } from "./gestures";
 import { whenOpen } from "./keeping";
 import { openFile } from "./shelf";
 import { add, desk, edit, pickedElements, theirCard, undo } from "./store";
-import { takeList } from "./team";
+import { takeContacts, takeList } from "./team";
 
 /** What somebody wants to do with the file they are about to choose. */
-export type Purpose = "add" | "replace" | "ground" | "list" | "card";
+export type Purpose = "add" | "replace" | "ground" | "list" | "contact" | "card" | "any";
 
 const LISTS = ".csv,.tsv,.txt,text/csv,text/tab-separated-values";
+const CONTACTS = ".vcf,text/vcard,text/x-vcard";
 const CARDS = ".json,application/json";
-export const TAKES: Record<Purpose, string> = { add: IMAGE_TYPES, replace: IMAGE_TYPES, ground: IMAGE_TYPES, list: LISTS, card: CARDS };
-export const EVERYTHING = [IMAGE_TYPES, LISTS, CARDS].join(",");
+export const EVERYTHING = [IMAGE_TYPES, LISTS, CONTACTS, CARDS].join(",");
+export const TAKES: Record<Purpose, string> = { add: IMAGE_TYPES, replace: IMAGE_TYPES, ground: IMAGE_TYPES, list: `${LISTS},${CONTACTS}`, contact: CONTACTS, card: CARDS, any: EVERYTHING };
+/** Purposes that take more than one file at once. A phone writes a file for each contact. */
+export const SEVERAL: readonly Purpose[] = ["add", "list", "contact", "any"];
 const MOST_PICTURES = 20;
 
 const isList = ({ name, type }: File) => /\.(csv|tsv|txt)$/i.test(name) || /^text\/(csv|tab-separated-values|plain)$/.test(type);
+const isContact = ({ name, type }: File) => /\.vcf$/i.test(name) || /^text\/(x-)?vcard$/.test(type);
 const isCard = ({ name, type }: File) => /\.json$/i.test(name) || type === "application/json";
 
 async function load(file: File): Promise<LoadedImage | null> {
@@ -75,7 +80,22 @@ async function groundPicture(file: File, side: "front" | "back"): Promise<void> 
   );
 }
 
-export const openList = async (file: File): Promise<void> => void takeList(decodeText(new Uint8Array(await file.arrayBuffer())), file.name);
+const wordsOf = async (file: File): Promise<string> => decodeText(new Uint8Array(await file.arrayBuffer()));
+
+/** The first table becomes the list. More than one would each replace the one before. */
+async function openLists(files: readonly File[]): Promise<void> {
+  const [file] = files;
+  if (!file) return;
+  takeList(await wordsOf(file), file.name);
+  if (files.length > 1) toast(t("Only {name} was used", { name: file.name }), { id: "lists", description: t("A card has one list of people.") });
+}
+
+/** All contacts of all files together. */
+async function openContacts(files: readonly File[], asList: boolean): Promise<void> {
+  if (!files.length) return;
+  const found = (await Promise.all(files.map(wordsOf))).flatMap(readContacts);
+  takeContacts(found, files.length > 1 ? plural(files.length, "{count} file", "{count} files") : files[0].name, asList);
+}
 
 /** Files that were chosen for something. */
 export async function takeFor(purpose: Purpose, files: File[], measure: Measure | null): Promise<void> {
@@ -83,7 +103,9 @@ export async function takeFor(purpose: Purpose, files: File[], measure: Measure 
   if (!file) return;
   const { side } = desk();
   const chosen = pickedElements().find((el) => el.type === "image");
-  if (purpose === "list") return openList(file);
+  if (purpose === "any") return takeAny(files, "picked", measure);
+  if (purpose === "contact") return openContacts(files, false);
+  if (purpose === "list") return files.some(isContact) ? openContacts(files.filter(isContact), true) : openLists(files);
   if (purpose === "card") return openFile(file);
   if (purpose === "ground") return groundPicture(file, side);
   if (purpose === "replace" && chosen) return replacePicture(file, side, chosen.id);
@@ -94,10 +116,11 @@ export async function takeFor(purpose: Purpose, files: File[], measure: Measure 
 export async function takeAny(files: File[], how: How, measure: Measure | null): Promise<void> {
   await whenOpen();
   const cards = files.filter(isCard);
-  const lists = files.filter((file) => !isCard(file) && isList(file));
-  const pictures = files.filter((file) => !isCard(file) && !isList(file));
+  const contacts = files.filter((file) => !isCard(file) && isContact(file));
+  const lists = files.filter((file) => !isCard(file) && !isContact(file) && isList(file));
+  const pictures = files.filter((file) => !isCard(file) && !isContact(file) && !isList(file));
   for (const file of cards) await openFile(file);
-  if (lists.length) await openList(lists[0]);
-  if (lists.length > 1) toast(t("Only {name} was used", { name: lists[0].name }), { id: "lists", description: t("A card has one list of people.") });
+  await openContacts(contacts, false);
+  await openLists(lists);
   if (pictures.length) await addPictures(pictures, how, measure);
 }

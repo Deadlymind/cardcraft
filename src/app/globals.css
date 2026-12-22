@@ -66,8 +66,8 @@
   --focus: #f4f3ea;
   color-scheme: dark;
 }
-/* Bodoni and Figtree have no Cyrillic and no Vietnamese, and one typeface for a whole word reads better than two. */
-:root:is([lang="uk"], [lang="vi"]) {
+/* Bodoni and Figtree have neither Cyrillic nor Vietnamese letters. One typeface for a whole word reads better than two. */
+:root:is([lang="ru"], [lang="uk"], [lang="vi"]) {
   --text: var(--font-text-too), "Loadout Script", system-ui, sans-serif;
   --head: var(--font-head-too), "Loadout Script", Georgia, serif;
 }

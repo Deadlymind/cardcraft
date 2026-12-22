@@ -1,6 +1,6 @@
 // The home page is the product at work: what is written there goes on in the editor.
 import { expect, test } from "@playwright/test";
-import { card, downloaded, readPdf, state, stored } from "./bench";
+import { card, choice, downloaded, panel, readPdf, state, stored } from "./bench";
 import { settle, shoot, sizes, watch } from "./site";
 
 test("the card takes a name, shows it everywhere and goes along to the editor", async ({ page }) => {
@@ -29,10 +29,12 @@ test("the card takes a name, shows it everywhere and goes along to the editor", 
   await expect(card(page)).toContainText("Surveyor");
   await expect(state(page)).toHaveText("Saved in this browser");
   expect((await stored(page)).map(({ name }) => name)).toEqual(["Nora Field"]);
-  // The way back and forth does not fill the storage with copies.
+  // The way back and forth leads to the same card, with what was changed on it.
+  await panel(page).getByLabel("Phone", { exact: true }).fill("+1 (555) 010-0199");
+  await expect(state(page)).toHaveText("Saved in this browser");
   await page.goBack();
   await page.getByRole("link", { name: "Open this card in the editor" }).click();
-  await expect(card(page)).toContainText("Nora Field");
+  await expect(card(page)).toContainText("+1 (555) 010-0199");
   expect(await stored(page)).toHaveLength(1);
   expect(problems).toEqual([]);
 });
@@ -42,7 +44,7 @@ test("the sheet comes out as it is shown", async ({ page }) => {
   await settle(page);
   const sheet = page.getByRole("region", { name: /cards on one sheet of A4/ });
   await expect(sheet.getByRole("heading")).toHaveText("10 cards on one sheet of A4");
-  await sheet.getByText("A team", { exact: true }).click();
+  await choice(sheet, "A team").check();
   await sheet.getByRole("switch", { name: /Show the safe area/ }).check();
   await sheet.scrollIntoViewIfNeeded();
   await settle(page, 300);

@@ -5,7 +5,7 @@ import { hasLinkedImages, inlineImages } from "@/lib/card/image";
 import { cardShelf, deleteDesigns, getCurrentId, hearCards, listDesigns, readDesign, saveDesigns, setCurrentId } from "@/lib/card/storage";
 import { createDesign, TEMPLATES } from "@/lib/card/templates";
 import { uid, type Design, type Side } from "@/lib/card/types";
-import { takeOver, visitorDesign } from "@/home/visitor";
+import { cardBefore, rememberCard, takeOver, visitorDesign } from "@/home/visitor";
 import { toast } from "@/kit";
 import { showAll } from "./camera";
 import { desk, keepWith, lay, put, theCard } from "./store";
@@ -86,9 +86,6 @@ async function settlePictures(): Promise<void> {
 }
 export { settlePictures };
 
-/** Everything that makes a card, without its name, its id and its time. */
-const contents = (design: Design): string => JSON.stringify({ ...design, id: "", name: "", updatedAt: 0, sampleName: undefined, sampleCopy: undefined });
-
 /** The card to begin with: what the address asks for, or what was open last, or a sample. */
 async function choose(): Promise<{ design: Design; stored: boolean }> {
   const address = new URL(location.href);
@@ -101,12 +98,13 @@ async function choose(): Promise<{ design: Design; stored: boolean }> {
   if (mine) {
     const visitor = takeOver();
     if (visitor) {
+      const before = cardBefore(visitor);
+      const known = before && (await readDesign(before));
+      if (known) return { design: known, stored: true };
       const design: Design = { ...visitorDesign(visitor), id: uid("d"), updatedAt: Date.now() };
       const named = visitor.name.trim() ? { ...design, name: visitor.name.trim().slice(0, 80), sampleName: undefined } : design;
-      // The same card handed over twice is still one card.
-      const again = (await listDesigns()).find((one) => contents(one) === contents(named));
-      if (again) return { design: again, stored: true };
       await saveDesigns([named]).catch(() => undefined);
+      rememberCard(visitor, named.id);
       return { design: named, stored: true };
     }
   }

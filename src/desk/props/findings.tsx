@@ -66,25 +66,25 @@ const sides: { key: SideKey | null; title: string }[] = [
 export function CheckPanel() {
   const { design, shown, measure, findings, unit } = useView();
   const counts = useTeamCheck(design, measure);
+  const looked = measure !== null;
   const person = useDesk((s) => s.person);
   const real = findings.filter(({ note }) => !note);
   const fixes = real.filter(({ fix }) => fix).length;
   const others = design.team ? design.team.people.filter(({ id }) => id !== person && (counts?.get(id) ?? 0) > 0).length : 0;
   const repair = () => {
-    const before = real.length;
     const who = thePerson();
     edit((now) => fixAll(now, { measure, look: pictureLook }, (one) => displayDesign(cardOf(one, who))));
-    toast.success(plural(Math.min(before, fixes), "{count} thing is put right", "{count} things are put right"), { id: "fix", description: t("Look at both sides once more."), action: { label: t("Undo"), onClick: undo } });
+    toast.success(plural(fixes, "{count} mistake is fixed", "{count} mistakes are fixed"), { id: "fix", description: t("Look at both sides once more."), action: { label: t("Undo"), onClick: undo } });
   };
   return (
     <div className="check">
       <h2>Print check</h2>
-      <div className="check-sum" data-good={!real.length || undefined} role="status">
-        {real.length ? null : <CircleCheck size={26} aria-hidden="true" />}
-        <p>{real.length ? plural(real.length, "A printer would ask about {count} thing.", "A printer would ask about {count} things.") : t("Nothing a printer would ask about.")}</p>
+      <div className="check-sum" data-good={(looked && !real.length) || undefined} role="status">
+        {real.length || !looked ? null : <CircleCheck size={26} aria-hidden="true" />}
+        <p>{!looked ? t("Looking at the card…") : real.length ? plural(real.length, "A printer would ask about {count} thing.", "A printer would ask about {count} things.") : t("Nothing a printer would ask about.")}</p>
         {fixes > 1 && (
           <button type="button" className="plain" onClick={repair}>
-            {plural(fixes, "Put {count} right", "Put {count} right")}
+            {fixes === real.length ? t("Fix them all") : plural(fixes, "Fix {count} of them", "Fix {count} of them")}
           </button>
         )}
       </div>

@@ -105,6 +105,7 @@
 /* ---------------------------------------------------------------- fields */
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 5px;
   min-width: 0;
@@ -264,8 +265,20 @@
   gap: 0;
 }
 .color .field-box input {
+  padding-inline: 7px 4px;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
+}
+.color .field-box input::placeholder {
+  text-transform: none;
+}
+/* Two colours side by side have to show all six digits. */
+.pair .color .field-box input {
+  padding-inline: 2px 0;
+  font-size: 15px;
+}
+.pair .color-now {
+  width: 40px;
 }
 .color-now {
   flex: none;

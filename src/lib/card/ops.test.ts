@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { collectColors, normalizeDesign, parseCards, parseDesignFile, patchElements, recolorDesign, removeElements, restack, serializeCards, serializeDesign, withSide } from "./ops";
-import { applyTemplate, createDesign, getTemplate, hasSampleDetails, templateDesign, TEMPLATES } from "./templates";
+import { applyTemplate, clearCard, createDesign, EMPTY, getTemplate, hasSampleDetails, templateDesign, TEMPLATES } from "./templates";
 import type { Design } from "./types";
 
 /** A record as the first version of CardCraft stored it: no look, no team, no kerning, no fitting. */
@@ -151,5 +151,17 @@ describe("the templates", () => {
     const fresh = createDesign("classic");
     expect(hasSampleDetails(fresh)).toBe(true);
     expect(applyTemplate(fresh, "bold").details.name).toBe(getTemplate("bold").details.name);
+  });
+  it("can be left out: an empty card keeps the details, the size and the paper", () => {
+    const card = { ...createDesign("bold"), look: { ...templateDesign("engraved").look!, thickness: 0.5, stock: true } };
+    const empty = clearCard(card);
+    expect([empty.front.elements, empty.back.elements, empty.template]).toEqual([[], [], EMPTY]);
+    expect([empty.id, empty.name, empty.width, empty.details]).toEqual([card.id, card.name, card.width, card.details]);
+    // Neither foil nor a colour of the sheet stays behind for parts that are gone.
+    expect(empty.look).toMatchObject({ parts: [], thickness: 0.5, stock: undefined });
+    expect(clearCard(empty)).toBe(empty);
+    expect(normalizeDesign(JSON.parse(serializeDesign(empty)), true)).toMatchObject({ template: EMPTY, front: { elements: [] }, back: { elements: [] } });
+    // Nobody has typed anything, so the next template brings its own sample again.
+    expect(applyTemplate(empty, "classic").details.name).toBe(getTemplate("classic").details.name);
   });
 });

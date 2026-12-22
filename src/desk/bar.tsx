@@ -21,7 +21,7 @@ function State() {
 
 /** The strip above the mat: which card this is, and what happens with it. */
 export function Bar() {
-  const { shown, findings } = useView();
+  const { shown, findings, measure } = useView();
   const past = useDesk((s) => s.line.past.length);
   const future = useDesk((s) => s.line.future.length);
   const checking = useDesk((s) => s.checking);
@@ -47,7 +47,7 @@ export function Bar() {
       <button type="button" className="plain bar-check" data-count={count || undefined} aria-pressed={checking} onClick={() => put({ checking: !checking, props: !checking, folded: false })}>
         <ClipboardCheck size={19} aria-hidden="true" />
         <span className="bar-word">Print check</span>
-        <span className="unseen">{count ? plural(count, "{count} thing to look at", "{count} things to look at") : t("Nothing to look at")}</span>
+        <span className="unseen">{count ? plural(count, "{count} thing to look at", "{count} things to look at") : measure ? t("Nothing to look at") : ""}</span>
         <span className="bar-count" aria-hidden="true" translate="no">
           {count}
         </span>

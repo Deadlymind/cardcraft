@@ -1,13 +1,14 @@
 "use client";
+import { Plus } from "lucide-react";
 import { useMemo } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { displayDesign } from "@/lib/card/presentation";
 import { cardOf } from "@/lib/card/team";
-import { applyTemplate, TEMPLATES } from "@/lib/card/templates";
+import { applyTemplate, clearCard, EMPTY, TEMPLATES } from "@/lib/card/templates";
 import { Mini } from "@/ui/mini";
 import { useLocale } from "@/use-locale";
-import { edit, thePerson, undo } from "../store";
+import { edit, put, theCard, thePerson, undo } from "../store";
 import { useView } from "../view";
 
 /** Every template with the details that are on the card now. */
@@ -38,6 +39,26 @@ export function TemplatesPanel() {
             </button>
           </li>
         ))}
+        <li>
+          <button
+            type="button"
+            aria-pressed={shown.template === EMPTY}
+            onClick={() => {
+              const before = theCard();
+              edit(clearCard);
+              put({ panel: "details" });
+              // It may have been empty already. Then there is nothing to take back.
+              toast(t("The card is empty"), { id: "template", description: t("The plus signs put your details on it, one by one."), action: theCard() === before ? undefined : { label: t("Undo"), onClick: undo } });
+            }}
+          >
+            <span className="samples-card">
+              <i aria-hidden="true">
+                <Plus size={22} />
+              </i>
+            </span>
+            <b>Empty card</b>
+          </button>
+        </li>
       </ul>
     </>
   );

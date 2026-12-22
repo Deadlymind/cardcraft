@@ -38,6 +38,16 @@ export function templateDesign(id: string): Design {
   };
 }
 
+/** What an empty card says about where it comes from. */
+export const EMPTY = "empty";
+
+/** The same card with nothing on it: for people who bring their own artwork. Details, size and paper weight stay. */
+export function clearCard(design: Design): Design {
+  if (design.template === EMPTY && !design.front.elements.length && !design.back.elements.length) return design;
+  const nothing = () => ({ background: { type: "color" as const, color: "#ffffff" }, elements: [] });
+  return { ...design, template: EMPTY, front: nothing(), back: nothing(), look: design.look && { ...design.look, parts: [], stock: undefined } };
+}
+
 /** A new design from a template, with its own id. */
 export function createDesign(templateId: string): Design {
   return { ...templateDesign(templateId), id: uid("d"), updatedAt: Date.now() };
@@ -46,6 +56,8 @@ export function createDesign(templateId: string): Design {
 /** True while the details are still the sample ones of the design's template. */
 export function hasSampleDetails(design: Design): boolean {
   if (design.sampleFields?.length !== FIELD_KEYS.length) return false;
+  // An emptied card still has the details of the template that lay there before.
+  if (design.template === EMPTY) return true;
   const sample = getTemplate(design.template).details;
   return (Object.keys(sample) as FieldKey[]).every((k) => sample[k] === design.details[k]);
 }

@@ -11,7 +11,7 @@ import { useMeasure } from "@/lib/card/use-measure";
 import { useLocale } from "@/use-locale";
 import { Bar } from "./bar";
 import { DeskCommands } from "./commands";
-import { EVERYTHING, type Purpose, TAKES, takeAny, takeFor } from "./files";
+import { EVERYTHING, type Purpose, SEVERAL, TAKES, takeAny, takeFor } from "./files";
 import { Foot } from "./foot";
 import { openDesk } from "./keeping";
 import { Mat } from "./mat";
@@ -122,7 +122,7 @@ export function Desk() {
     purpose.current = next;
     if (!field.current) return;
     field.current.accept = TAKES[next];
-    field.current.multiple = next === "add";
+    field.current.multiple = SEVERAL.includes(next);
     field.current.click();
   }, []);
   const picked = (event: ChangeEvent<HTMLInputElement>) => {
@@ -131,7 +131,7 @@ export function Desk() {
     event.currentTarget.value = "";
     void takeFor(purpose.current, files, measure);
   };
-  const intake = useIntake({ accept: EVERYTHING, multiple: true, dropText: t("Drop a picture, a list of people or a card file"), onFiles: (files, how) => void takeAny(files, how, measure) });
+  const intake = useIntake({ accept: EVERYTHING, multiple: true, dropText: t("Drop a picture, a contact, a list of people or a card file"), onFiles: (files, how) => void takeAny(files, how, measure) });
 
   return (
     <DeskView value={view}>
@@ -140,7 +140,7 @@ export function Desk() {
         <Bar />
         <Rail />
         <section className="desk-side desk-panel" key={panel} aria-label="Panel">
-          {panel === "details" && <DetailsPanel />}
+          {panel === "details" && <DetailsPanel onFile={() => ask("contact")} />}
           {panel === "templates" && <TemplatesPanel />}
           {panel === "add" && <AddPanel onPicture={() => ask("add")} />}
           {panel === "layers" && <LayersPanel />}
@@ -161,7 +161,7 @@ export function Desk() {
         {open === "preview" && <Preview />}
         {open === "screen" && <ScreenSize />}
       </Suspense>
-      <DeskCommands />
+      <DeskCommands onFile={ask} />
       <input ref={field} type="file" hidden onChange={picked} />
       {intake.field}
     </DeskView>

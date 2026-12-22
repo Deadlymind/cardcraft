@@ -46,7 +46,7 @@ export function findingText(finding: Finding, design: Design, unit: Unit): strin
     case "qr-empty":
       return t("The QR code has nothing to say yet.");
     case "qr-size":
-      return t("The squares of the QR code are {size} mm small. Phones want 0.25 mm.", { size: number(Math.floor(value * 100) / 100, 2) });
+      return t("The squares of the QR code are only {size} mm wide. Phones need 0.25 mm.", { size: number(Math.floor(value * 100) / 100, 2) });
     case "qr-colour":
       return t("Phones read a QR code best when it is dark on a light ground.");
     case "qr-quiet":

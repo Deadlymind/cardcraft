@@ -8,6 +8,7 @@ import { isRendered } from "@/lib/card/text";
 import { showAll, zoomStep } from "./camera";
 import { copyParts, cutParts, pasteParts } from "./clipboard";
 import { readPrefs, setPrefs } from "./prefs";
+import type { Purpose } from "./files";
 import { newCard } from "./shelf";
 import { desk, duplicate, edit, type Panel, patch, pick, pickAll, pickedElements, put, redo, remove, theirCard, turn, undo, useDesk, write } from "./store";
 import { useView } from "./view";
@@ -40,7 +41,7 @@ const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRigh
 /** Things that use the arrow keys themselves. */
 const moved = "input, select, textarea, [role=slider], [role=listbox], [data-arrows]";
 
-export function DeskCommands() {
+export function DeskCommands({ onFile }: { onFile: (purpose: Purpose) => void }) {
   const { shown, measure } = useView();
   const past = useDesk((s) => s.line.past.length > 0);
   const future = useDesk((s) => s.line.future.length > 0);
@@ -93,6 +94,7 @@ export function DeskCommands() {
   const part = "The chosen part";
   useCommands([
     { id: "export", title: "Export", group: card, keys: "mod+s", run: () => put({ window: "export" }), also: "download pdf png print sheet vcard zip" },
+    { id: "open", title: "Open a file", group: card, keys: "mod+o", run: () => onFile("any"), also: "import csv vcf json picture logo" },
     { id: "undo", title: "Undo", group: card, keys: "mod+z", run: undo, when: past },
     { id: "redo", title: "Redo", group: card, keys: ["mod+shift+z", "mod+y"], run: redo, when: future },
     { id: "check", title: "Print check", group: card, run: () => put({ checking: true, props: true, folded: false }), also: "problems dpi bleed contrast" },
@@ -100,6 +102,7 @@ export function DeskCommands() {
     { id: "new", title: "New card", group: card, run: () => void newCard() },
     { id: "preview", title: "3D preview", group: card, run: () => put({ window: "preview" }), also: "foil thickness edge varnish" },
     { id: "details", title: "Your details", group: card, run: show("details"), also: "name phone email" },
+    { id: "contact", title: "Fill in from a contact file", group: card, run: () => onFile("contact"), also: "vcf vcard address book" },
     { id: "templates", title: "Templates", group: card, run: show("templates") },
     { id: "add", title: "Add to the card", group: card, run: show("add"), also: "text picture logo qr icon shape" },
     { id: "layers", title: "Layers", group: card, run: show("layers") },

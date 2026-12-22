@@ -392,6 +392,7 @@
 }
 .mat-size {
   justify-self: end;
+  white-space: nowrap;
   min-height: 40px;
   padding: 0 12px;
   background: var(--band);
@@ -401,6 +402,21 @@
 }
 .mat-size:hover {
   background: color-mix(in srgb, var(--on-mat) 14%, var(--band));
+}
+
+/* What does not fit goes in the order in which it is missed least. The size also stands in the properties. */
+@container (max-width: 680px) {
+  .mat-size {
+    display: none;
+  }
+}
+@container (max-width: 520px) {
+  .mat-sides {
+    gap: 12px;
+  }
+  .mat-zoom > button:not(.mat-percent) {
+    display: none;
+  }
 }
 
 @media (max-width: 820px) {
@@ -443,16 +459,10 @@
     --mini-w: 54px;
     --mini-h: 32px;
   }
-  .mat-zoom > button:not(.mat-percent) {
-    display: none;
-  }
   .mat-zoom .mat-percent {
     min-width: 54px;
     min-height: 44px;
     font-size: 14px;
-  }
-  .mat-size {
-    display: none;
   }
 }
 @media (forced-colors: active) {

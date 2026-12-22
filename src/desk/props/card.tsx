@@ -88,8 +88,11 @@ export function CardProps({ onGround }: { onGround: () => void }) {
   const paper = shown.front.background.type === "color" && shown.back.background.type === "color" && shown.front.background.color === shown.back.background.color ? shown.front.background.color : null;
   return (
     <div className="props">
-      <header>
+      <header data-line="">
         <h2>The card</h2>
+        <span className="props-size" translate="no">
+          {sizeLabel(shown.width, shown.height, unit)}
+        </span>
       </header>
       <Group title="Paper">
         <div className="papers" role="group" aria-label="Lay the card on another paper">

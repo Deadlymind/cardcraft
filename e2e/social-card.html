@@ -1,0 +1,162 @@
+<style>
+  /* The mat of the home page, close up. The sentence is printed on the card that lies on it. */
+  .sc {
+    --u: 90px;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background:
+      linear-gradient(90deg, var(--mat-line) 1px, transparent 0) 54px 0 / var(--u) var(--u),
+      linear-gradient(var(--mat-line) 1px, transparent 0) 0 38px / var(--u) var(--u),
+      var(--mat);
+    color: var(--paper-ink);
+    font-family: var(--text);
+  }
+  .sc-rule {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 1200px;
+    height: 38px;
+    background: var(--band);
+    direction: ltr;
+  }
+  .sc-rule text {
+    fill: var(--on-mat-soft);
+    font: 550 15px/1 var(--text);
+  }
+  .sc-rule path {
+    stroke: var(--on-mat-soft);
+    stroke-width: 1.2;
+  }
+  /* Three more papers of the stack, fanned out below the card. */
+  .sc-sheet,
+  .sc-card {
+    position: absolute;
+    inset-inline-start: 92px;
+    top: 94px;
+    width: 1010px;
+    height: 478px;
+    rotate: var(--turn);
+    background: var(--sheet);
+    box-shadow: 0 2px 3px rgb(6 24 19 / 0.34), 0 18px 40px rgb(6 24 19 / 0.3);
+  }
+  [dir="rtl"] :is(.sc-sheet, .sc-card) {
+    rotate: calc(var(--turn) * -1);
+  }
+  .sc-card {
+    --sheet: #ffffff;
+    --turn: -2.2deg;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    padding: 34px 56px 32px;
+  }
+  /* The corner of copper foil, as on the card of the home page. */
+  .sc-card::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    width: 176px;
+    height: 122px;
+    background: linear-gradient(118deg, #8c4416, #c8702f 46%, #a8551f);
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+  [dir="rtl"] .sc-card::after {
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  .sc-text {
+    display: grid;
+    align-content: center;
+    width: 898px;
+    height: 330px;
+    font: 500 var(--large, 104px) / 1.02 var(--head);
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  .sc-name {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    height: 58px;
+    font: 600 38px/1 var(--head);
+  }
+  .sc-name img {
+    width: 58px;
+    height: 58px;
+    border-radius: 11px;
+  }
+  /* As large as the words of each language allow. */
+  :is([lang="fr"], [lang="tr"], [lang="es"], [lang="it"], [lang="pt"], [lang="pl"], [lang="id"]) .sc {
+    --large: 96px;
+  }
+  :is([lang="ru"], [lang="uk"], [lang="vi"]) .sc {
+    --large: 88px;
+  }
+  :is([lang="de"], [lang="nl"]) .sc {
+    --large: 84px;
+  }
+  :is([lang="hi"], [lang="bn"]) .sc {
+    --large: 76px;
+  }
+  :is([lang="ar"], [lang="ur"]) .sc {
+    --large: 88px;
+  }
+  :is([lang="ja"], [lang="ko"]) .sc {
+    --large: 92px;
+  }
+  [lang="zh"] .sc {
+    --large: 120px;
+  }
+  :is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .sc-text {
+    line-height: 1.38;
+    letter-spacing: 0;
+    font-weight: 650;
+  }
+  :is([lang="ja"], [lang="zh"], [lang="ko"]) .sc-text {
+    line-height: 1.2;
+    letter-spacing: 0;
+    font-weight: 600;
+  }
+  /* Lines end between words in Japanese and Korean, and Chinese fills the first line, or words would be torn apart. */
+  [lang="ja"] .sc-text {
+    word-break: auto-phrase;
+  }
+  [lang="ko"] .sc-text {
+    word-break: keep-all;
+  }
+  [lang="zh"] .sc-text {
+    text-wrap: wrap;
+  }
+</style>
+<div class="sc">
+  <svg class="sc-rule" viewBox="0 0 1200 38" aria-hidden="true">
+    <defs>
+      <pattern id="sc-ticks" width="90" height="38" x="54" patternUnits="userSpaceOnUse">
+        <path d="M.6 14V38M9 31V38M18 31V38M27 31V38M36 31V38M45 25V38M54 31V38M63 31V38M72 31V38M81 31V38" />
+      </pattern>
+    </defs>
+    <rect x="54" width="1146" height="38" fill="url(#sc-ticks)" />
+    <text x="152" y="19">1</text>
+    <text x="242" y="19">2</text>
+    <text x="332" y="19">3</text>
+    <text x="422" y="19">4</text>
+    <text x="512" y="19">5</text>
+    <text x="602" y="19">6</text>
+    <text x="692" y="19">7</text>
+    <text x="782" y="19">8</text>
+    <text x="872" y="19">9</text>
+    <text x="962" y="19">10</text>
+    <text x="1052" y="19">11</text>
+    <text x="1142" y="19">12</text>
+  </svg>
+  <div class="sc-sheet" style="--sheet: #eeb6b0; --turn: 5.4deg"></div>
+  <div class="sc-sheet" style="--sheet: #c79a68; --turn: 2.6deg"></div>
+  <div class="sc-sheet" style="--sheet: #1d1f1f; --turn: 0.2deg"></div>
+  <div class="sc-card">
+    <div class="sc-text" data-fit>{{text}}</div>
+    <div class="sc-name">
+      <img src="/icon.svg" alt="" />
+      {{name}}
+    </div>
+  </div>
+</div>

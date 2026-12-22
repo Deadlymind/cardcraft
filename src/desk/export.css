@@ -72,13 +72,18 @@
 }
 .export-view {
   --cell: 26px;
+  /* What the window has room for, and what the line with the names takes of it. */
+  --room: clamp(240px, 100dvh - 334px, 470px);
+  --pager: 0px;
   container-type: inline-size;
-  position: relative;
+  position: sticky;
+  top: 0;
+  align-self: start;
   display: grid;
   align-content: center;
   justify-items: center;
   gap: 14px;
-  min-height: 460px;
+  min-height: var(--room);
   padding: 24px;
   background:
     linear-gradient(90deg, var(--mat-line) 1px, transparent 0) 0 0 / var(--cell) var(--cell),
@@ -97,8 +102,14 @@
   overflow-wrap: anywhere;
   box-shadow: 0 1px 2px rgb(6 24 19 / 0.5), 3px 6px 18px rgb(6 24 19 / 0.32);
 }
+.export-view:has(.pager) {
+  --pager: 58px;
+}
 .leaves {
-  --high: 190px;
+  /* So many pages lie side by side, and none is higher than this. */
+  --across: 2;
+  --most: 340px;
+  --high: min(var(--most), var(--room) - var(--pager) - 78px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -117,7 +128,7 @@
   font-weight: 600;
 }
 .leaves .page {
-  width: min(100cqw, var(--high) * var(--ratio));
+  width: min((100cqw - (var(--across) - 1) * 24px) / var(--across), var(--high) * var(--ratio));
   height: auto;
   max-width: none;
   aspect-ratio: var(--ratio);
@@ -130,22 +141,14 @@
   stroke-width: 0.35;
 }
 .leaves[data-count="1"] {
-  --high: 340px;
+  --across: 1;
 }
 .leaves:is([data-count="3"], [data-count="4"]) {
-  --high: 168px;
-}
-[data-upright] .leaves {
-  --high: 340px;
+  --high: calc((var(--room) - var(--pager) - 124px) / 2);
 }
 [data-upright] .leaves:is([data-count="3"], [data-count="4"]) {
-  --high: 188px;
-}
-[data-format="sheet"] .leaves {
-  --high: 350px;
-}
-[data-format="sheet"] .leaves[data-landscape] {
-  --high: 194px;
+  --across: 4;
+  --high: min(var(--most), var(--room) - var(--pager) - 78px);
 }
 
 .pager {
@@ -268,6 +271,8 @@
   }
   .export-view {
     --cell: 20px;
+    --room: 330px;
+    position: relative;
     min-height: 0;
     margin-inline: -20px;
     padding: 18px 12px;
@@ -276,27 +281,16 @@
     max-height: 220px;
     padding: 14px 16px;
   }
-  .leaves,
-  .leaves:is([data-count="3"], [data-count="4"]),
+  .export-view[data-upright] {
+    --room: 400px;
+  }
+  .leaves {
+    --most: 200px;
+    gap: 12px 24px;
+  }
   [data-upright] .leaves:is([data-count="3"], [data-count="4"]) {
-    --high: 112px;
-    gap: 10px 14px;
-  }
-  .leaves[data-count="1"] {
-    --high: 190px;
-  }
-  [data-upright] .leaves,
-  [data-format="sheet"] .leaves {
-    --high: 190px;
-  }
-  [data-format="sheet"] .leaves[data-landscape] {
-    --high: 116px;
-  }
-  .leaves figure {
-    max-width: calc(50% - 7px);
-  }
-  .leaves[data-count="1"] figure {
-    max-width: 100%;
+    --across: 2;
+    --high: calc((var(--room) - var(--pager) - 124px) / 2);
   }
   .export footer {
     gap: 8px 10px;

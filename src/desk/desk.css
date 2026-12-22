@@ -31,7 +31,7 @@ main.desk {
 }
 .desk-room {
   --rail: 82px;
-  --column: 300px;
+  --column: clamp(276px, 21.4vw, 300px);
   position: relative;
   display: grid;
   grid-template: auto minmax(0, 1fr) / var(--rail) var(--column) minmax(0, 1fr) var(--column);
@@ -237,6 +237,10 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .bar-name input {
 .panel-note svg {
   color: var(--copper);
 }
+.panel-wide {
+  width: 100%;
+  margin-top: 22px;
+}
 .fine {
   color: var(--soft);
   font-size: 14.5px;
@@ -301,6 +305,16 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .bar-name input {
 }
 .samples-card svg:last-child {
   inset: auto auto 0 0;
+}
+.samples-card i {
+  position: absolute;
+  inset: 0 9% auto;
+  aspect-ratio: 1.75;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: #14231f;
+  box-shadow: 0 1px 2px rgb(6 24 19 / 0.36), 1px 2px 6px rgb(6 24 19 / 0.18);
 }
 [data-upright] .samples-card svg {
   --mini-w: 46%;
@@ -568,6 +582,16 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .bar-name input {
   gap: 6px;
   margin-bottom: 14px;
 }
+.props > header[data-line] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+}
+.props-size {
+  color: var(--soft);
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
 .props-name {
   width: calc(100% + 12px);
   min-height: 44px;
@@ -673,7 +697,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .bar-name input {
   padding: 0 10px;
   border-bottom: 1.5px solid var(--edge);
   background: var(--panel-tint);
-  font-size: 16px;
+  font-size: 18px;
   text-align: start;
 }
 .typeface span {
@@ -1000,9 +1024,10 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .bar-name input {
     overflow: hidden;
     padding-bottom: env(safe-area-inset-bottom);
   }
+  /* All tabs are equally wide until a word needs more. */
   .rail button {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: max-content;
     min-height: 58px;
     gap: 4px;
     padding: 6px 2px;
@@ -1010,7 +1035,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .bar-name input {
     overflow-wrap: normal;
   }
   .rail button span {
-    max-width: 100%;
+    max-width: 24vw;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1023,18 +1048,32 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .bar-name input {
     color: var(--on-mat);
   }
   .samples-list {
-    display: flex;
+    grid-auto-flow: column;
+    grid-template: auto / none;
+    grid-auto-columns: 140px;
     gap: 8px;
     margin-inline: -16px;
     padding-inline: 16px;
     overflow: auto hidden;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
   }
   .samples-list li {
-    flex: none;
-    width: 150px;
-    scroll-snap-align: center;
+    scroll-snap-align: start;
+  }
+  .samples-list button {
+    gap: 7px;
+    padding: 8px 8px 7px;
+  }
+  .samples-card {
+    height: 62px;
+  }
+  .samples-card svg {
+    --mini-h: 60px;
+  }
+  .panel-lead {
+    margin: 6px 0 14px;
   }
   .tiles[data-wide],
   .tiles {
@@ -1059,6 +1098,11 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .bar-name input {
   }
   .foot {
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 820px) and (min-height: 760px) {
+  .samples-list {
+    grid-template-rows: repeat(2, auto);
   }
 }
 /* The keyboard is open, or the phone lies on its side: every line counts. */
@@ -1110,7 +1154,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .bar-name input {
 .cards-list li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-content: end;
+  align-content: start;
   align-items: start;
   gap: 8px 6px;
 }

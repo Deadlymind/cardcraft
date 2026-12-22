@@ -16,6 +16,10 @@ describe("initials", () => {
     ["田中 太郎", "田太"],
     ["Dr. Ada Byron", "DB"],
     ["“Quoted” Name", "QN"],
+    ["Wilhelmina Ferreira-Oyelaran", "WF"],
+    ["Ana Ruiz-Vega", "AR"],
+    ["Coca-Cola", "CC"],
+    ["Smith - Jones", "SJ"],
   ])("%s becomes %s", (name, short) => {
     expect(initialsOf(name)).toBe(short);
   });

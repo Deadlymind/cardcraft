@@ -19,6 +19,8 @@ export const props = (page: Page): Locator => page.locator(".desk-props");
 export const windowOf = (page: Page, name: string): Locator => page.getByRole("dialog", { name });
 export const message = (page: Page, text: string | RegExp): Locator => page.locator(".k-toasts").getByText(text).first();
 export const state = (page: Page): Locator => page.locator(".bar-state");
+/** One of a few choices side by side. */
+export const choice = (within: Locator, name: string | RegExp): Locator => within.getByRole("radio", { name, exact: typeof name === "string" });
 /** What a slider or a number field says. */
 export const number = async (field: Locator): Promise<number> => Number((await field.inputValue()).replace(/[^\d.-]/g, ""));
 

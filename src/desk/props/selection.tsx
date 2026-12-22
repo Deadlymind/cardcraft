@@ -37,7 +37,7 @@ function Arrange({ parts }: { parts: CardElement[] }) {
   const { shown, measure } = useView();
   const side = useDesk((s) => s.side);
   const room = { design: shown, side, measure };
-  const put_ = (moved: Map<string, { x: number; y: number }>) => patch([...moved.keys()], (el) => moved.get(el.id)!);
+  const put_ = (moved: ReturnType<typeof linedUp>) => patch([...moved.keys()], (el) => moved.get(el.id)! as Partial<CardElement>);
   const free = parts.filter((el) => !el.locked).length;
   return (
     <Group title={parts.length > 1 ? "Line them up" : "Line it up"}>

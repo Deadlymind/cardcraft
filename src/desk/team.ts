@@ -6,10 +6,11 @@ import { checkDesign } from "@/lib/card/check";
 import { pictureLook } from "@/lib/card/glance";
 import { displayDesign } from "@/lib/card/presentation";
 import { readTable, writeTable } from "@/lib/card/table";
-import { cardOf, MOST_PEOPLE, readTeam, type ReadTeam } from "@/lib/card/team";
+import type { Contact } from "@/lib/card/contacts";
+import { cardOf, MOST_PEOPLE, readTeam, type ReadTeam, writeDetail } from "@/lib/card/team";
 import type { Measure } from "@/lib/card/text";
-import { FIELD_LABELS, type Design, type FieldKey } from "@/lib/card/types";
-import { edit, put, undo } from "./store";
+import { FIELD_KEYS, FIELD_LABELS, type Design, type FieldKey, type Team, uid } from "@/lib/card/types";
+import { desk, edit, put, undo } from "./store";
 
 /** A list to try it with. Nobody on it exists: the numbers and addresses are kept free for examples. */
 export const SAMPLE_LIST = `Name,Title,Phone,Email
@@ -35,7 +36,14 @@ export function leftOut({ ignored, empty, tooMany }: ReadTeam): string {
 
 export const readList = (text: string): ReadTeam => readTeam(readTable(text));
 
-/** Puts a list of people on the card. The list that was there comes back with Undo. */
+/** Lays a list of people under the design. The list that was there comes back with Undo. */
+function putTeam(team: Team, about: string): void {
+  edit((design) => ({ ...design, team }));
+  put({ panel: "team", props: false, folded: false, person: team.people[0].id });
+  toast.success(plural(team.people.length, "{count} person is on the list", "{count} people are on the list"), { id: "team", description: about || undefined, action: { label: t("Undo"), onClick: undo } });
+}
+
+/** Reads a table and makes a card for everybody in it. */
 export function takeList(text: string, name?: string): boolean {
   const read = readList(text);
   const { team } = read;
@@ -43,14 +51,28 @@ export function takeList(text: string, name?: string): boolean {
     toast.error(t("There is nobody on that list"), { id: "team", description: t("It needs a row for each person, with a name or an email address in it.") });
     return false;
   }
-  edit((design) => ({ ...design, team }));
-  put({ panel: "team", props: false, folded: false, person: team.people[0].id });
-  toast.success(plural(team.people.length, "{count} person is on the list", "{count} people are on the list"), {
-    id: "team",
-    description: [name ?? "", leftOut(read)].filter(Boolean).join(". ") || undefined,
-    action: { label: t("Undo"), onClick: undo },
-  });
+  putTeam(team, [name ?? "", leftOut(read)].filter(Boolean).join(". "));
   return true;
+}
+
+/** Contacts from an address book. One of them fills in the details on the mat, several are a list of people. */
+export function takeContacts(found: readonly Contact[], from: string, asList: boolean): void {
+  if (!found.length) {
+    toast.error(t("There is no contact in that file"), { id: "team", description: from });
+    return;
+  }
+  if (found.length > 1 || asList) {
+    const columns = FIELD_KEYS.filter((key) => key === "name" || found.some((one) => one[key]));
+    const people = found.slice(0, MOST_PEOPLE).map((one) => ({ id: uid("p"), copies: 1, details: Object.fromEntries(columns.map((key) => [key, one[key] ?? ""])) }));
+    putTeam({ columns, people }, [from, leftOut({ team: { columns, people }, ignored: [], empty: 0, tooMany: Math.max(0, found.length - MOST_PEOPLE) })].filter(Boolean).join(". "));
+    return;
+  }
+  const [one] = found;
+  const fields = FIELD_KEYS.filter((key) => one[key]);
+  const { person } = desk();
+  edit((design) => fields.reduce((next, key) => writeDetail(next, next.team?.people.find(({ id }) => id === person), key, one[key] ?? ""), design));
+  put({ panel: "details", props: false, folded: false });
+  toast.success(t("Your details are filled in"), { id: "team", description: t("{fields}, from {file}", { fields: fieldNames(fields), file: from }), action: { label: t("Undo"), onClick: undo } });
 }
 
 /** The list as a table for a spreadsheet, or only its first row. */

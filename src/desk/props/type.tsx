@@ -89,8 +89,8 @@ export function TypeGroup({ parts }: { parts: TextElement[] }) {
         </Group>
       )}
       <Group title="Type">
+        <Typeface value={font} onChange={(next) => set((el) => ({ font: next, weight: nearestWeight(next, el.weight) }))} />
         <div className="pair">
-          <Typeface value={font} onChange={(next) => set((el) => ({ font: next, weight: nearestWeight(next, el.weight) }))} />
           <Pick label="Weight" value={weight === null || !font ? "" : String(weight)} onChange={(next) => set({ weight: Number(next) })}>
             {(weight === null || !font) && <option value="">{t("Mixed")}</option>}
             {weights.map((one) => (
@@ -100,8 +100,8 @@ export function TypeGroup({ parts }: { parts: TextElement[] }) {
             ))}
           </Pick>
           <NumberField label="Size" value={shared(parts, (el) => el.size)} min={TYPE_SIZE.min} max={TYPE_SIZE.max} step={0.5} digits={2} unit="pt" onChange={(size) => set({ size }, "size")} />
-          <ColorField label="Colour" value={shared(parts, (el) => el.color)} swatches={colors} onChange={(color) => set({ color }, "color")} />
         </div>
+        <ColorField label="Colour" value={shared(parts, (el) => el.color)} swatches={colors} onChange={(color) => set({ color }, "color")} />
         <div className="row">
           <Choice
             legend="Text alignment"

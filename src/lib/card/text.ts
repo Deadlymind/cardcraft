@@ -18,11 +18,13 @@ function letterSpacing(el: TextElement, text: string): number {
 /** Returns the advance width of `text` in points at `size`, without letter spacing. */
 export type Measure = (text: string, key: string, size: number, kern?: boolean) => number;
 
-/** "Mira Okafor" becomes "MO", "Whitcombe & Rowe" becomes "W&R", "Fieldnote" becomes "F". */
+/** "Mira Okafor" becomes "MO", "Ana Ruiz-Vega" becomes "AR", "Whitcombe & Rowe" becomes "W&R", "Coca-Cola" becomes "CC". */
 export function initialsOf(text: string): string {
   const partners = /\S\s*&\s*\S/.test(text);
-  // Without partners, what follows a comma is a title: "Jane Doe, CPA".
-  const words = (partners ? text : text.split(",")[0]).split(/[\s,&+/.-]+/).filter((word) => /[\p{Letter}\p{Number}]/u.test(word));
+  const cut = (signs: RegExp) => (partners ? text : text.split(",")[0]).split(signs).filter((word) => /[\p{Letter}\p{Number}]/u.test(word));
+  // Without partners, what follows a comma is a title: "Jane Doe, CPA". A double name counts once, unless it stands alone.
+  const whole = cut(/[\s,&+/.]+/);
+  const words = whole.length > 1 ? whole : cut(/[\s,&+/.-]+/);
   const picked = words.length > 2 ? [words[0], words[words.length - 1]] : words;
   return picked.map((word) => (Array.from(word).find((sign) => /[\p{Letter}\p{Number}]/u.test(sign)) ?? "").toLocaleUpperCase()).join(partners ? "&" : "");
 }

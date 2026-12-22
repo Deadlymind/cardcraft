@@ -2,7 +2,7 @@ import { boxOf, inkBounds, inkRects } from "@/lib/card/extent";
 import { boundsIntersect, boundsOf, centerOf, normalizeAngle, rotatePoint, round2, snapAxis, unionBounds, type Bounds, type Box, type Point } from "@/lib/card/geometry";
 import { fontMetrics } from "@/lib/card/fonts";
 import { isRendered, layoutText, resolveText, type Measure } from "@/lib/card/text";
-import type { CardElement, Design, SideKey } from "@/lib/card/types";
+import type { CardElement, Design, SideKey, TextElement } from "@/lib/card/types";
 
 /**
  * What a hand can do with the parts of a card, without a browser: which part lies under a point, where
@@ -299,17 +299,21 @@ export function tidy<T extends CardElement>(el: T): T {
 
 export type Edge = "left" | "middle" | "right" | "top" | "centre" | "bottom";
 
+const holds: Partial<Record<Edge, TextElement["align"]>> = { left: "left", middle: "center", right: "right" };
+const share = { left: 0, center: 0.5, right: 1 };
+
 /**
  * Lines parts up: one with the card, several with each other. Words line up by their letters, so the left
- * edge of a name and of a photo really stand below each other.
+ * edge of a name and of a photo really stand below each other. One line of words also begins, ends or has its
+ * middle there from now on, so it stays in line when the next person has a longer name.
  */
-export function linedUp(parts: readonly CardElement[], edge: Edge, { design, measure }: Room): Map<string, { x: number; y: number }> {
+export function linedUp(parts: readonly CardElement[], edge: Edge, { design, measure }: Room): Map<string, { x: number; y: number; align?: TextElement["align"] }> {
   const free = parts.filter((el) => !el.locked);
   const boxes = new Map(free.map((el) => [el.id, extentOf(el, design, measure)]));
   const { safe, width, height } = design;
   const alone = free.length === 1;
   const all = alone ? null : unionBounds([...boxes.values()]);
-  const moved = new Map<string, { x: number; y: number }>();
+  const moved = new Map<string, { x: number; y: number; align?: TextElement["align"] }>();
   for (const el of free) {
     const b = boxes.get(el.id)!;
     // Alone on the card, a part goes to the safe margin. If it is there already, it goes on to the edge.
@@ -322,6 +326,13 @@ export function linedUp(parts: readonly CardElement[], edge: Edge, { design, mea
     if (edge === "top") dy = (all ? all.y1 : first(b.y1)) - b.y1;
     if (edge === "bottom") dy = (all ? all.y2 : last(b.y2, height)) - b.y2;
     if (edge === "centre") dy = (all ? (all.y1 + all.y2) / 2 : height / 2) - (b.y1 + b.y2) / 2;
+    const align = holds[edge];
+    if (align && measure && el.type === "text" && el.align !== align && !el.rotation && layoutText(el, resolveText(el, design.details), measure).lines.length === 1) {
+      // The letters go where they would go anyway, only their box lies differently.
+      const slack = el.w - (b.x2 - b.x1);
+      moved.set(el.id, { x: round2(el.x + dx + slack * (share[el.align] - share[align])), y: round2(el.y + dy), align });
+      continue;
+    }
     if (Math.abs(dx) > 0.004 || Math.abs(dy) > 0.004) moved.set(el.id, { x: round2(el.x + dx), y: round2(el.y + dy) });
   }
   return moved;

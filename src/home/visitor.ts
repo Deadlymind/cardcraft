@@ -113,12 +113,35 @@ export function takeOver(): Visitor | null {
   }
 }
 
+/** Which card in this browser came from the home page last. The way back and forth leads to the same one. */
+const CAME = "cardcraft:came";
+const sameAs = ({ name, title, paper }: Visitor): string => JSON.stringify([name.trim(), title.trim(), paper]);
+
+export function rememberCard(visitor: Visitor, id: string): void {
+  try {
+    localStorage.setItem(CAME, JSON.stringify([sameAs(visitor), id]));
+  } catch {
+    // The next time it is a new card.
+  }
+}
+
+/** The card that was made from the same words before. Whatever was changed on it since then is still there. */
+export function cardBefore(visitor: Visitor): string | null {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(CAME) ?? "null");
+    return Array.isArray(kept) && kept[0] === sameAs(visitor) && typeof kept[1] === "string" ? kept[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Forgets what was written on the card of the home page. */
 export function forgetVisitor(): void {
   now = nobody;
   try {
     sessionStorage.removeItem(KEY);
     localStorage.removeItem(HAND);
+    localStorage.removeItem(CAME);
   } catch {
     // There was nothing to forget.
   }

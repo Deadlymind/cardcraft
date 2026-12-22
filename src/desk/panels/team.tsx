@@ -40,7 +40,7 @@ function Paste({ onFile, onDone }: { onFile: () => void; onDone?: () => void }) 
       </button>
       <button type="button" className="plain" onClick={onFile}>
         <FileInput size={18} aria-hidden="true" />
-        Open a CSV file
+        Open a CSV or contact file
       </button>
     </div>
   );
@@ -158,7 +158,7 @@ export function TeamPanel({ onFile }: { onFile: () => void }) {
           <Plus size={18} aria-hidden="true" />
           Add a person
         </button>
-        <button type="button" className="plain" onClick={() => save(new Blob([`\ufeff${listAsCsv(design)}`], { type: "text/csv" }), fileName(`${design.name} ${t("list")}`, "csv"))}>
+        <button type="button" className="plain" onClick={() => save(new Blob([listAsCsv(design)], { type: "text/csv" }), fileName(`${design.name} ${t("list")}`, "csv"))}>
           Save the list as CSV
         </button>
         <button type="button" className="plain" aria-expanded={again} onClick={() => setAgain(!again)}>

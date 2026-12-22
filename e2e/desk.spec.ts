@@ -1,8 +1,8 @@
 // The tools of the editor, one after the other.
 import { expect, test } from "@playwright/test";
-import { bar, card, downloaded, drag, dropped, message, middle, number, onCard, openDesk, panel, props, rail, readPdf, readPng, readZip, state, stored, windowOf, words } from "./bench";
+import { bar, card, choice, downloaded, drag, dropped, message, middle, number, onCard, openDesk, panel, props, rail, readPdf, readPng, readZip, state, stored, windowOf, words } from "./bench";
 import { png } from "./samples";
-import { overflow, settle, shoot, watch } from "./site";
+import { covered, overflow, settle, shoot, watch } from "./site";
 
 const layerName = "Name of this layer";
 const field = (page: Parameters<typeof props>[0], label: string) => props(page).getByRole("textbox", { name: label, exact: true });
@@ -11,7 +11,7 @@ test("a part moves with distances and guides, and one step takes it back", async
   await openDesk(page);
   const job = await middle(words(page, "Bookbinder"));
   await page.mouse.click(job.x, job.y);
-  await expect(props(page).getByLabel(layerName)).toHaveValue("Bookbinder");
+  await expect(props(page).getByLabel(layerName)).toHaveValue("Job title: Bookbinder");
   await settle(page, 150);
   await shoot(page, "desk-text");
   const [left, top] = [await number(field(page, "From the left")), await number(field(page, "From the top"))];
@@ -65,14 +65,16 @@ test("parts grow, turn, line up and stay where they are locked", async ({ page }
   await shoot(page, "desk-three");
   await rail(page, "Layers").click();
   const lefts = [];
-  for (const text of ["Ida Marlow", "Bookbinder", "marlow.example"]) {
+  for (const text of ["Name: Ida Marlow", "Job title: Bookbinder", "Website: marlow.example"]) {
     await panel(page).getByRole("button", { name: text, exact: true }).click();
     lefts.push(await number(field(page, "From the left")));
   }
   expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThan(0.02);
+  // The web address stood on the right before. It keeps to the line on the left from now on.
+  await expect(choice(props(page), "Align text left")).toBeChecked();
 
-  await panel(page).getByRole("button", { name: "Lock marlow.example" }).click();
-  await panel(page).getByRole("button", { name: "marlow.example", exact: true }).click();
+  await panel(page).getByRole("button", { name: "Lock Website: marlow.example" }).click();
+  await panel(page).getByRole("button", { name: "Website: marlow.example", exact: true }).click();
   await settle(page, 150);
   await shoot(page, "desk-layers");
   await page.locator(".mat-room").focus();
@@ -138,7 +140,7 @@ test("another template keeps the details, and nothing is lost", async ({ page })
   // An address with a template opens a card of its own and leaves the other one alone.
   await expect(state(page)).toHaveText("Saved in this browser");
   await openDesk(page, "/editor/?template=bold");
-  await expect(card(page)).toContainText("Jonas Vale");
+  await expect(card(page)).toContainText("JONAS VALE");
   expect(new URL(page.url()).search).toBe("");
   await expect(state(page)).toHaveText("Saved once you change it");
   expect((await stored(page)).map(({ details }) => details.name)).toEqual(["Nora Field"]);
@@ -164,7 +166,7 @@ test("the print check finds mistakes, shows them and puts them right", async ({ 
   // The finding leads to its part.
   await list.filter({ hasText: "3 pt" }).getByRole("button").first().click();
   await expect(page.locator(".mat-chosen")).toHaveCount(1);
-  await props(page).getByRole("button", { name: /^Put \d right$/ }).click();
+  await props(page).getByRole("button", { name: /^Fix (them all|\d of them)$/ }).click();
   await expect(props(page).getByText("Nothing a printer would ask about.")).toBeVisible();
   await expect(bar(page, "Print check")).toHaveAccessibleName(/Nothing to look at/);
   await bar(page, "Undo").click();
@@ -198,7 +200,7 @@ test("a team gets a card for each person, in one PDF, on sheets or in a ZIP", as
   expect(one.pages).toHaveLength(12);
   for (const who of ["Lena Vogt", "Tariq Aziz"]) expect(one.words.some((page) => page.includes(who)), who).toBe(true);
 
-  await dialog.getByText("One for each person").click();
+  await choice(dialog, "One for each person").check();
   const file = await downloaded(page, () => dialog.getByRole("button", { name: "Download ZIP" }).click());
   expect(file.name).toMatch(/\.zip$/);
   const inside = readZip(file.bytes);
@@ -206,13 +208,13 @@ test("a team gets a card for each person, in one PDF, on sheets or in a ZIP", as
   expect(inside.map(({ name }) => name)).toEqual(["lena-vogt.pdf", "tariq-aziz.pdf", "lena-vogt-2.pdf"]);
   expect((await readPdf(inside[1].bytes)).words[0]).toContain("Tariq Aziz");
 
-  await dialog.getByText("Print sheet", { exact: true }).click();
+  await choice(dialog, /^Print sheet/).check();
   await settle(page, 200);
   await shoot(page, "export-sheet-team");
   const sheet = await readPdf((await downloaded(page, () => dialog.getByRole("button", { name: "Download print sheet" }).click())).bytes);
   expect(sheet.pages).toHaveLength(2);
   expect(sheet.pages[0].getSize().width).toBeCloseTo(595.28, 0);
-  await dialog.getByText("Contact file").click();
+  await choice(dialog, /^Contact file/).check();
   const contacts = readZip((await downloaded(page, () => dialog.getByRole("button", { name: "Download ZIP" }).click())).bytes);
   expect(contacts[1].bytes.toString()).toContain("EMAIL;TYPE=INTERNET,WORK:tariq@press.example");
 });
@@ -238,14 +240,14 @@ test("pictures come from anywhere, and the wrong files are named", async ({ page
   // The ground of a side takes one as well.
   await page.locator(".mat-room").focus();
   await page.keyboard.press("Escape");
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), props(page).getByText("Image", { exact: true }).click()]);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), choice(props(page), "Image").click()]);
   await chooser.setFiles(png(600, 400));
   await expect(page.locator(".mat-card image")).toHaveCount(2);
 
   await bar(page, "Export").click();
   const dialog = windowOf(page, "Export your card");
-  await dialog.getByText("Pictures", { exact: true }).click();
-  await dialog.getByText("Front", { exact: true }).last().click();
+  await choice(dialog, /^Pictures/).check();
+  await choice(dialog, "Front").check();
   await settle(page, 300);
   await shoot(page, "export-png");
   const { name, bytes } = await downloaded(page, () => dialog.getByRole("button", { name: "Download PNG" }).click());
@@ -261,12 +263,12 @@ test("paper, size and ground belong to the whole card", async ({ page }) => {
   await settle(page, 200);
   await shoot(page, "desk-kraft");
   await props(page).getByLabel("Card size").selectOption("eu");
-  await expect(page.locator(".mat-size")).toHaveText("85 × 55 mm");
-  await props(page).getByText("Vertical", { exact: true }).click();
-  await expect(page.locator(".mat-size")).toHaveText("55 × 85 mm");
+  await expect(page.locator(".props-size")).toHaveText("85 × 55 mm");
+  await choice(props(page), "Vertical").click();
+  await expect(page.locator(".props-size")).toHaveText("55 × 85 mm");
   await settle(page, 200);
   await shoot(page, "desk-upright");
-  await props(page).getByText("Horizontal", { exact: true }).click();
+  await choice(props(page), "Horizontal").click();
   await props(page).getByLabel("Card size").selectOption("custom");
   // Typed key by key: on the way to 100 there is a 1 and a 10, which are no sizes.
   const width = props(page).getByRole("textbox", { name: "Width", exact: true });
@@ -274,10 +276,10 @@ test("paper, size and ground belong to the whole card", async ({ page }) => {
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("100");
   await page.keyboard.press("Enter");
-  await expect(page.locator(".mat-size")).toHaveText("100 × 55 mm");
-  await props(page).getByText("Inches", { exact: true }).click();
-  await expect(page.locator(".mat-size")).toHaveText("3.937 × 2.165 in");
-  await props(page).getByText("Gradient", { exact: true }).click();
+  await expect(page.locator(".props-size")).toHaveText("100 × 55 mm");
+  await choice(props(page), "Inches").check();
+  await expect(page.locator(".props-size")).toHaveText("3.937 × 2.165 in");
+  await choice(props(page), "Gradient").check();
   await expect(page.locator(".mat-card linearGradient")).toHaveCount(1);
   await settle(page, 200);
   await shoot(page, "desk-gradient");
@@ -289,13 +291,13 @@ test("the preview shows thickness, edge and foil, and the PDF brings a page for 
   const dialog = windowOf(page, "3D preview");
   await settle(page, 600);
   await shoot(page, "preview-front");
-  await dialog.getByText("Edge", { exact: true }).click();
+  await choice(dialog, "Edge").check();
   await dialog.getByRole("textbox", { name: "Paper thickness" }).fill("1.8");
   await expect(dialog.getByText("Several sheets glued together")).toBeVisible();
   await dialog.getByRole("textbox", { name: "Colour of the edge" }).fill("#c79a3b");
   await settle(page, 600);
   await shoot(page, "preview-edge");
-  await dialog.getByText("Raised varnish").first().click();
+  await choice(dialog, "Raised varnish").check();
   await dialog.getByRole("checkbox", { name: "Ida Marlow" }).check();
   await dialog.getByRole("button", { name: "Done" }).click();
   await bar(page, "Export").click();
@@ -366,6 +368,110 @@ test("a browser that stores nothing is not called a safe place", async ({ page }
   await expect(message(page, "This browser does not keep the card")).toBeVisible();
   await bar(page, "My cards").click();
   await expect(windowOf(page, "My cards").getByRole("status")).toContainText("does not store anything here");
+});
+
+test("contact files fill in the details, or become a list of people", async ({ page }) => {
+  const contact = (name: string, ...lines: string[]) => ({ name: `${name}.vcf`, mimeType: "text/vcard", buffer: Buffer.from(["BEGIN:VCARD", "VERSION:3.0", `FN:${name}`, ...lines, "END:VCARD", ""].join("\r\n")) });
+  await openDesk(page);
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), panel(page).getByRole("button", { name: "Fill in from a contact file" }).click()]);
+  await chooser.setFiles(contact("Nora Field", "TITLE:Surveyor", "TEL;TYPE=HOME:+44 20 7946 0001", "TEL;TYPE=WORK:+44 20 7946 0155", "NOTE:Private"));
+  await expect(message(page, "Your details are filled in")).toBeVisible();
+  for (const text of ["Nora Field", "Surveyor", "+44 20 7946 0155"]) await expect(card(page)).toContainText(text);
+  await page.locator(".k-toasts").getByRole("button", { name: "Undo" }).first().click();
+  await expect(card(page)).toContainText("Ida Marlow");
+
+  await dropped(page, [contact("Lena Vogt", "TITLE:Editor"), contact("Tariq Aziz", "ORG:Night Press;Proofs")]);
+  await expect(panel(page).getByRole("heading", { name: "2 people, one design" })).toBeVisible();
+  await expect(card(page)).toContainText("Lena Vogt");
+  await dropped(page, [{ name: "empty.vcf", mimeType: "text/vcard", buffer: Buffer.from("BEGIN:VCARD\r\nEND:VCARD\r\n") }]);
+  await expect(message(page, "There is no contact in that file")).toBeVisible();
+  await expect(panel(page).getByRole("heading", { name: "2 people, one design" })).toBeVisible();
+});
+
+test("an empty card is filled one detail at a time", async ({ page }) => {
+  await openDesk(page);
+  await rail(page, "Templates").click();
+  await panel(page).getByRole("button", { name: "Empty card" }).click();
+  await expect(page.locator(".mat-card text")).toHaveCount(0);
+  await panel(page).getByRole("button", { name: "Add Full name to the front" }).click();
+  await panel(page).getByRole("button", { name: "Add Phone to the front" }).click();
+  await expect(page.locator(".mat-card text")).toHaveCount(2);
+  // The second one covers nothing of the first.
+  await expect(bar(page, "Print check")).toHaveAccessibleName(/Nothing to look at/);
+  await settle(page, 200);
+  await shoot(page, "desk-empty");
+  for (let i = 0; i < 3; i += 1) await bar(page, "Undo").click();
+  await expect(card(page)).toContainText("Bookbinder");
+});
+
+test("a double click on the button makes one file", async ({ page }) => {
+  await openDesk(page);
+  await bar(page, "Export").click();
+  const files: string[] = [];
+  page.on("download", (file) => files.push(file.suggestedFilename()));
+  await windowOf(page, "Export your card").getByRole("button", { name: "Download PDF" }).dblclick();
+  await expect.poll(() => files.length).toBe(1);
+  await page.waitForTimeout(1500);
+  expect(files).toHaveLength(1);
+});
+
+test("a very long name and two hundred people fit", async ({ page }) => {
+  test.slow();
+  await openDesk(page);
+  const long = "Maximiliane-Alexandra von und zu Hohenstein-Wittelsbach-Langenfeld";
+  await panel(page).getByLabel("Full name", { exact: true }).fill(long);
+  await expect(card(page)).toContainText(long);
+  await settle(page, 400);
+  await shoot(page, "desk-long-name");
+  expect(await overflow(page)).toEqual([]);
+
+  await rail(page, "Team").click();
+  const rows = Array.from({ length: 200 }, (_, i) => `Person Number ${i + 1}\tRole ${i % 7}\tperson${i + 1}@press.example`);
+  await panel(page).getByLabel("Paste rows from a spreadsheet").fill(["Name\tTitle\tEmail", ...rows].join("\n"));
+  await panel(page).getByRole("button", { name: "Make 200 cards" }).click();
+  await expect(panel(page).getByRole("heading", { name: "200 people, one design" })).toBeVisible();
+  await expect(panel(page).getByText("The print check has nothing to say about any of them.")).toBeVisible({ timeout: 20_000 });
+  await panel(page).getByLabel("Find a person").fill("number 187");
+  await expect(panel(page).getByRole("listitem")).toHaveCount(1);
+  await panel(page).getByRole("button", { name: "Export 200 cards" }).click();
+  const dialog = windowOf(page, "Export your card");
+  await choice(dialog, /^Print sheet/).check();
+  const sheets = await readPdf((await downloaded(page, () => dialog.getByRole("button", { name: "Download print sheet" }).click())).bytes);
+  // Ten on a sheet, and the backs behind them.
+  expect(sheets.pages).toHaveLength(40);
+  expect(sheets.words[38]).toContain("Person Number 200");
+});
+
+test("small phones have room for long languages", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const lang of ["de", "uk", "ar"]) {
+    await openDesk(page, `/editor/?lang=${lang}`);
+    await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+    const tabs = page.locator(".rail button:visible");
+    const count = await tabs.count();
+    expect(count).toBe(6);
+    for (let i = count - 1; i >= 0; i -= 1) {
+      await tabs.nth(i).click();
+      await settle(page, 80);
+      expect(await overflow(page), `${lang}, tab ${i}`).toEqual([]);
+    }
+    await shoot(page, `desk-320-${lang}`);
+    await page.locator(".bar-export").click();
+    await settle(page, 300);
+    expect(await overflow(page), `${lang}, export`).toEqual([]);
+    await expect(page.locator(".export .btn")).toBeInViewport({ ratio: 0.99 });
+    await shoot(page, `export-320-${lang}`);
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("nothing lies over the buttons of a panel", async ({ page }) => {
+  await openDesk(page);
+  for (const name of ["Details", "Templates", "Add", "Layers", "Team"]) {
+    await rail(page, name).click();
+    await settle(page, 120);
+    expect(await covered(page), name).toEqual([]);
+  }
 });
 
 test("the desk stays usable in the dark and with long words", async ({ page }) => {
