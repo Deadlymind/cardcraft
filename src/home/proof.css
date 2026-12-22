@@ -88,24 +88,6 @@
   font-weight: 550;
 }
 
-/* A small button beside a sentence */
-.chip {
-  min-height: 44px;
-  padding: 8px 15px;
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1.5px var(--copper);
-  color: var(--copper);
-  font-size: 16px;
-  font-weight: 620;
-  line-height: 1.2;
-  text-align: center;
-}
-.chip:hover:not(:disabled) {
-  background: var(--fill);
-  box-shadow: none;
-  color: var(--on-fill);
-}
-
 @media (max-width: 940px) {
   .proof {
     grid-template-columns: minmax(0, 1fr);

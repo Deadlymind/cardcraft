@@ -99,3 +99,10 @@ export function brandMapper(from: string, to: string): (color: string) => string
     return out;
   };
 }
+
+/** A colour on the way from one to another. */
+export function mixHex(from: string, to: string, part: number): string {
+  const [a, b] = [hexToRgb(from), hexToRgb(to)];
+  const [r, g, blue] = a.map((value, i) => value + (b[i] - value) * part);
+  return rgbToHex(r, g, blue);
+}

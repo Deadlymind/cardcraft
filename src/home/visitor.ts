@@ -5,7 +5,7 @@ import { onStock, STOCKS } from "@/lib/card/papers";
 import { resizeDesign } from "@/lib/card/resize";
 import { mm } from "@/lib/card/sizes";
 import { templateDesign } from "@/lib/card/templates";
-import { EMPTY_DETAILS, type Design, type Details } from "@/lib/card/types";
+import { EMPTY_DETAILS, FIELD_KEYS, type Design, type Details } from "@/lib/card/types";
 
 /** What a visitor has written on the card of the home page. All sections of the page show it. */
 export interface Visitor {
@@ -82,7 +82,9 @@ export const HOME_TEMPLATE = "engraved";
 export function visitorDesign(visitor: Visitor): Design {
   const base = resizeDesign(templateDesign(HOME_TEMPLATE), mm(85), mm(55), "eu");
   const stock = STOCKS.find((one) => one.id === visitor.paper) ?? STOCKS[0];
-  return { ...onStock(base, stock.color), details: visitorDetails(visitor) };
+  const written = { name: visitor.name.trim(), title: visitor.title.trim() };
+  // What the visitor wrote is no sample any more.
+  return { ...onStock(base, stock.color), details: visitorDetails(visitor), sampleFields: FIELD_KEYS.filter((key) => !((key === "name" || key === "title") && written[key])) };
 }
 
 /** Where the card waits while the browser goes from the home page to the editor. */

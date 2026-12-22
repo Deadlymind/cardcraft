@@ -1,0 +1,455 @@
+/*
+ * The mat of the workspace. In the whole view the styles alone put the card in its place, so it is there with
+ * the first paint; camera.ts counts with the same numbers.
+ */
+.mat-room {
+  --side: 64px;
+  --top: 62px;
+  --low: 128px;
+  --rule: 24px;
+  /* Pixels for one point of the card. */
+  --s: min(var(--most), (100cqw - 2 * var(--side)) / (var(--w) + 2 * var(--b)), (100cqh - var(--top) - var(--low)) / (var(--h) + 2 * var(--b)));
+  --ox: calc(50cqw - var(--s) * var(--w) / 2);
+  --oy: calc(var(--top) + (100cqh - var(--top) - var(--low) - var(--s) * var(--h)) / 2);
+  container-type: size;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  direction: ltr;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+/* The strip with the names of a team lies above the card. */
+.mat-room[data-people] {
+  --top: 88px;
+}
+.mat-room > * {
+  --cell: calc(var(--s) * var(--square));
+}
+.mat-room[data-over] {
+  cursor: move;
+}
+.mat-room[data-pan] {
+  cursor: grab;
+}
+.mat-room[data-pan]:active {
+  cursor: grabbing;
+}
+.mat-room:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--on-mat);
+}
+.mat-lines {
+  position: absolute;
+  left: calc(var(--ox) - 60 * var(--cell));
+  top: calc(var(--oy) - 60 * var(--cell));
+  width: calc(120 * var(--cell) + 100cqw);
+  height: calc(120 * var(--cell) + 100cqh);
+  background:
+    repeating-linear-gradient(90deg, var(--mat-line) 0 1px, transparent 1px var(--cell)),
+    repeating-linear-gradient(var(--mat-line) 0 1px, transparent 1px var(--cell));
+  pointer-events: none;
+}
+.mat-card {
+  position: absolute;
+  left: calc(var(--ox) - var(--bleed, 0) * var(--s));
+  top: calc(var(--oy) - var(--bleed, 0) * var(--s));
+  width: calc((var(--w) + 2 * var(--bleed, 0)) * var(--s));
+  height: calc((var(--h) + 2 * var(--bleed, 0)) * var(--s));
+  box-shadow: 0 1px 2px rgb(6 24 19 / 0.5), 3px 6px 18px rgb(6 24 19 / 0.32);
+  pointer-events: none;
+}
+.mat-card[data-bleed] {
+  --bleed: var(--b);
+}
+.mat-card svg {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+/* The cut: dark and light, so it can be seen on every colour. */
+.mat-trim,
+.mat-safe {
+  fill: none;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.mat-trim {
+  stroke: #ffffff;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 0.4px #14231f) drop-shadow(0 0 0.4px #14231f);
+}
+.mat-safe {
+  stroke: #2f9c7c;
+  stroke-dasharray: 5 4;
+}
+
+/* ---------------------------------------------------------------- rulers */
+.mat-ruler {
+  position: absolute;
+  overflow: hidden;
+  background: var(--band);
+  color: var(--on-mat-soft);
+  font: 550 11.5px/1 var(--text);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.mat-ruler[data-ruler="x"] {
+  inset: 0 0 auto;
+  height: var(--rule);
+}
+.mat-ruler[data-ruler="y"] {
+  inset: 0 auto 0 0;
+  width: var(--rule);
+}
+.mat-ticks {
+  --tick: color-mix(in srgb, var(--on-mat-soft) 62%, transparent);
+  position: absolute;
+}
+[data-ruler="x"] .mat-ticks {
+  left: calc(var(--ox) + var(--from) * var(--cell));
+  bottom: 0;
+  width: calc(var(--count) * var(--cell));
+  height: 100%;
+  background:
+    repeating-linear-gradient(90deg, var(--on-mat-soft) 0 1px, transparent 1px var(--cell)) 0 100% / 100% 13px no-repeat,
+    repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px calc(var(--cell) / 2)) 0 100% / 100% 8px no-repeat,
+    repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px calc(var(--cell) / var(--parts))) 0 100% / 100% 5px no-repeat;
+}
+[data-ruler="y"] .mat-ticks {
+  top: calc(var(--oy) + var(--from) * var(--cell));
+  right: 0;
+  width: 100%;
+  height: calc(var(--count) * var(--cell));
+  background:
+    repeating-linear-gradient(var(--on-mat-soft) 0 1px, transparent 1px var(--cell)) 100% 0 / 13px 100% no-repeat,
+    repeating-linear-gradient(var(--tick) 0 1px, transparent 1px calc(var(--cell) / 2)) 100% 0 / 8px 100% no-repeat,
+    repeating-linear-gradient(var(--tick) 0 1px, transparent 1px calc(var(--cell) / var(--parts))) 100% 0 / 5px 100% no-repeat;
+}
+.mat-ruler span {
+  position: absolute;
+}
+[data-ruler="x"] span {
+  left: calc(var(--ox) + var(--n) * var(--cell) + 5px);
+  top: 4px;
+}
+[data-ruler="y"] span {
+  top: calc(var(--oy) + var(--n) * var(--cell) + 5px);
+  left: 4px;
+  writing-mode: vertical-rl;
+}
+/* What the chosen parts cover, and where the hand is. */
+.mat-ruler b {
+  position: absolute;
+  background: color-mix(in srgb, var(--foil-light) 46%, transparent);
+}
+[data-ruler="x"] b {
+  inset-block: 0;
+  left: calc(var(--ox) + var(--from) * var(--s));
+  width: calc((var(--to) - var(--from)) * var(--s));
+  border-inline: 1px solid var(--foil-light);
+}
+[data-ruler="y"] b {
+  inset-inline: 0;
+  top: calc(var(--oy) + var(--from) * var(--s));
+  height: calc((var(--to) - var(--from)) * var(--s));
+  border-block: 1px solid var(--foil-light);
+}
+.mat-hand {
+  position: absolute;
+  background: var(--on-mat);
+  opacity: 0;
+}
+.mat-room:hover .mat-hand {
+  opacity: 1;
+}
+[data-ruler="x"] .mat-hand {
+  inset-block: 0;
+  left: var(--hand-x, -9px);
+  width: 1px;
+}
+[data-ruler="y"] .mat-hand {
+  inset-inline: 0;
+  top: var(--hand-y, -9px);
+  height: 1px;
+}
+.mat-corner {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: var(--rule);
+  height: var(--rule);
+  background: var(--band);
+  color: var(--on-mat-soft);
+  font: 600 10.5px/1 var(--text);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- the choice */
+.mat-marks {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  pointer-events: none;
+}
+.mat-marks path,
+.mat-marks line {
+  fill: none;
+}
+.mat-over,
+.mat-chosen,
+.mat-around {
+  stroke: var(--foil);
+  stroke-width: 1.5px;
+  filter: drop-shadow(0 0 0.8px #ffffff) drop-shadow(0 0 0.8px #ffffff);
+}
+.mat-over {
+  opacity: 0.75;
+}
+.mat-hint {
+  stroke: #2f9c7c;
+  stroke-width: 1.5px;
+  filter: drop-shadow(0 0 0.8px #ffffff);
+}
+.mat-chosen[data-locked] {
+  stroke-dasharray: 3 3;
+}
+.mat-chosen[data-busy] {
+  opacity: 0.45;
+}
+.mat-around {
+  stroke-dasharray: 6 4;
+}
+.mat-guide {
+  stroke: #ff5c2b;
+  stroke-width: 1px;
+}
+.mat-gap path {
+  stroke: #ffffff;
+  stroke-width: 1.2px;
+  filter: drop-shadow(0 0 0.7px #14231f) drop-shadow(0 0 0.7px #14231f);
+}
+.mat-label rect {
+  fill: #14231f;
+}
+.mat-label text {
+  fill: #ffffff;
+  font: 600 12px/1 var(--font-text), sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.mat-label[data-strong] rect {
+  fill: var(--foil);
+}
+.mat-frame {
+  fill: rgb(240 149 92 / 0.16);
+  stroke: var(--foil-light);
+  stroke-width: 1px;
+}
+.mat-marks [data-handle] {
+  pointer-events: all;
+}
+.mat-reach {
+  fill: transparent;
+}
+.mat-handle,
+.mat-turn circle:last-child {
+  fill: #ffffff;
+  stroke: var(--foil);
+  stroke-width: 1.6px;
+}
+.mat-turn {
+  cursor: grab;
+}
+.mat-stem {
+  stroke: var(--foil);
+  stroke-width: 1.2px;
+  filter: drop-shadow(0 0 0.8px #ffffff);
+}
+
+.mat-writer {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  resize: none;
+  background: transparent;
+  outline: 1.5px solid var(--foil);
+  outline-offset: 2px;
+  font-variant-ligatures: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mat-writer:focus-visible {
+  outline: 1.5px solid var(--foil);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- what stands on the mat */
+.mat-foot {
+  position: absolute;
+  inset: auto 0 0 var(--rule);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 12px;
+  padding: 0 14px 12px;
+  pointer-events: none;
+}
+.mat-foot > * {
+  pointer-events: auto;
+}
+.mat-sides {
+  display: flex;
+  align-items: end;
+  gap: 18px;
+}
+.mat-sides button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 48px;
+  color: var(--on-mat-soft);
+  font: 600 14px/1.2 var(--text);
+}
+.mat-sides button > span:first-child {
+  display: grid;
+  place-items: center;
+  height: 58px;
+}
+.mat-sides svg {
+  width: auto;
+  height: auto;
+  max-width: 92px;
+  max-height: 58px;
+  box-shadow: 0 1px 2px rgb(6 24 19 / 0.5), 1px 3px 8px rgb(6 24 19 / 0.3);
+}
+.mat-sides button:hover {
+  color: var(--on-mat);
+}
+.mat-sides button[aria-pressed="true"] {
+  color: var(--on-mat);
+}
+.mat-sides button[aria-pressed="true"] svg {
+  outline: 2.5px solid var(--foil-light);
+  outline-offset: 3px;
+}
+.mat-sides .mat-space svg {
+  transform: perspective(180px) rotateX(24deg) rotateY(-26deg) rotateZ(4deg) scale(0.92);
+}
+.mat-zoom {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  background: var(--band);
+  color: var(--on-mat);
+}
+.mat-zoom > button {
+  min-width: 40px;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  font: 600 14.5px/1 var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.mat-zoom > button:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.mat-zoom .mat-percent {
+  min-width: 62px;
+}
+.mat-menu {
+  display: grid;
+  min-width: 250px;
+  padding: 6px;
+}
+.mat-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 16px;
+  font-weight: 550;
+  text-align: start;
+}
+.mat-menu button:hover {
+  background: var(--panel-tint);
+}
+.mat-size {
+  justify-self: end;
+  min-height: 40px;
+  padding: 0 12px;
+  background: var(--band);
+  color: var(--on-mat);
+  font: 600 14.5px/1.2 var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.mat-size:hover {
+  background: color-mix(in srgb, var(--on-mat) 14%, var(--band));
+}
+
+@media (max-width: 820px) {
+  .mat-room {
+    --side: 24px;
+    --top: 42px;
+    --low: 66px;
+    --rule: 18px;
+  }
+  .mat-room[data-people] {
+    --top: 76px;
+  }
+  .mat-ruler {
+    font-size: 10px;
+  }
+  .mat-ruler span {
+    top: 2px;
+  }
+  [data-ruler="y"] span {
+    left: 1px;
+  }
+  .mat-corner {
+    font-size: 0;
+  }
+  .mat-foot {
+    gap: 8px;
+    padding: 0 8px 6px;
+  }
+  .mat-sides {
+    gap: 12px;
+  }
+  .mat-sides button {
+    gap: 3px;
+    font-size: 13px;
+  }
+  .mat-sides button > span:first-child {
+    height: 32px;
+  }
+  .mat-sides svg {
+    max-width: 54px;
+    max-height: 32px;
+  }
+  .mat-zoom > button:not(.mat-percent) {
+    display: none;
+  }
+  .mat-zoom .mat-percent {
+    min-width: 54px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .mat-size {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .mat-card,
+  .mat-lines {
+    forced-color-adjust: none;
+  }
+}

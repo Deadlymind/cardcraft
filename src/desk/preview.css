@@ -1,0 +1,166 @@
+/* The card as a thing on the mat. */
+.preview {
+  width: min(1120px, calc(100vw - 32px));
+}
+.preview-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: 28px;
+}
+.preview-room {
+  --cell: 30px;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 12px;
+  height: min(560px, 62dvh);
+  padding: 12px 12px 18px;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 0) 50% 50% / var(--cell) var(--cell),
+    linear-gradient(var(--mat-line) 1px, transparent 0) 50% 50% / var(--cell) var(--cell),
+    var(--mat);
+}
+.preview-stage {
+  container-type: size;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  perspective: 1500px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  direction: ltr;
+}
+.preview-stage:active {
+  cursor: grabbing;
+}
+.preview-stage:focus-visible {
+  outline-offset: -4px;
+}
+.preview-card {
+  /* Pixels for one point of the card. The thickness has the same scale. */
+  --s: min(2.6px, 78cqw / var(--w), 70cqh / var(--h));
+  --thick: max(0.7px, var(--s) * var(--t));
+  --z: 0deg;
+  --lift: 0px;
+  width: calc(var(--s) * var(--w));
+  height: calc(var(--s) * var(--h));
+  transform-style: preserve-3d;
+  transform: translateZ(var(--lift)) rotateX(var(--x)) rotateY(var(--y)) rotateZ(var(--z));
+}
+.preview-card .raised {
+  filter: drop-shadow(-0.35px -0.35px 0.1px rgb(255 255 255 / 0.85)) drop-shadow(0.45px 0.5px 0.35px rgb(10 24 20 / 0.6));
+}
+.preview-views .either {
+  margin: 0;
+  background: var(--band);
+  box-shadow: none;
+}
+.preview-views .either label {
+  min-width: 92px;
+  min-height: 44px;
+  color: var(--on-mat);
+}
+.preview-views .either label:has(:checked) {
+  background: var(--on-mat);
+  color: #14231f;
+}
+.preview-set {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+.preview-set .fine {
+  color: var(--soft);
+  font-size: 15px;
+}
+.preview-list legend {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 550;
+}
+.preview-list h3 {
+  margin: 12px 0 2px;
+  font: 650 15px/1.3 var(--text);
+  letter-spacing: 0;
+}
+.preview-list label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  min-height: 38px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.preview-list label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview-list input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--fill);
+}
+.preview-note {
+  flex: 1 1 300px;
+  color: var(--soft);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+@media (max-width: 860px) {
+  .preview-parts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .preview-room {
+    --cell: 22px;
+    height: min(330px, 42dvh);
+    margin-inline: -20px;
+    padding: 6px 6px 12px;
+  }
+  .preview-list label {
+    min-height: 44px;
+  }
+  .preview footer .btn {
+    flex: 1;
+  }
+}
+
+/* A frame as large as a bank card, to find out how large this screen is. */
+.screen {
+  width: min(760px, calc(100vw - 32px));
+}
+.screen .dialog-body {
+  display: grid;
+  gap: 20px;
+}
+.screen-mat {
+  display: grid;
+  place-items: center;
+  margin-inline: -28px;
+  padding: 26px 0;
+  overflow: hidden;
+}
+.screen-card {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--on-mat);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--on-mat) 12%, transparent);
+  font-weight: 600;
+  text-align: center;
+}
+@media (max-width: 720px) {
+  .screen {
+    width: 100vw;
+  }
+  .screen-mat {
+    margin-inline: -20px;
+  }
+}

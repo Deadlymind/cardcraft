@@ -1,0 +1,178 @@
+"use client";
+import { t } from "@/i18n";
+import { type Kept, Keeper } from "@/kit/keep";
+import { hasLinkedImages, inlineImages } from "@/lib/card/image";
+import { cardShelf, deleteDesigns, getCurrentId, hearCards, listDesigns, readDesign, saveDesigns, setCurrentId } from "@/lib/card/storage";
+import { createDesign, TEMPLATES } from "@/lib/card/templates";
+import { uid, type Design, type Side } from "@/lib/card/types";
+import { takeOver, visitorDesign } from "@/home/visitor";
+import { toast } from "@/kit";
+import { showAll } from "./camera";
+import { desk, keepWith, lay, put, theCard } from "./store";
+
+/**
+ * Keeps the card on the mat in this browser. The rules for when to write come from the kit; where to,
+ * from the storage that CardCraft has had since its first version.
+ */
+
+let keeper: Keeper<Design> | null = null;
+
+/** Goes on with a card: its changes are written from now on. `at` says when it was stored last. */
+function follow(design: Design, at: number | null, touched: boolean): void {
+  keeper?.leave();
+  const mine = new Keeper<Design>({
+    name: design.id,
+    version: 1,
+    wait: 700,
+    shelf: cardShelf,
+    tell: ({ savedAt, pending, refused }) => {
+      // Another card may lie there by now. The same one may have been left for another page and still gets its answer.
+      if (theCard().id !== design.id) return;
+      const { saved } = desk();
+      const next = { at: savedAt === undefined ? saved.at : savedAt, pending: pending ?? saved.pending, refused: refused ?? false };
+      put({ saved: next });
+      if (next.refused && !saved.refused) toast.error(t("This browser does not keep the card"), { id: "refused", description: t("Its storage is full or switched off. Save the card as a file from My cards.") });
+    },
+  });
+  keeper = mine;
+  keepWith((now) => {
+    mine.change(now);
+    setCurrentId(now.id);
+  });
+  put({ saved: { at, pending: false, refused: false }, touched });
+  // What the keeper finds in the storage is the card that was just read. It only has to know that it may begin.
+  void mine.open();
+  void settlePictures();
+}
+
+export function layDown(design: Design, stored: boolean): void {
+  showAll();
+  lay(design, { opened: true });
+  follow(design, stored ? design.updatedAt : null, stored);
+  if (stored) setCurrentId(design.id);
+}
+
+/** Writes what is still waiting, before another card takes the place. */
+export const flush = async (): Promise<void> => {
+  await keeper?.write();
+};
+
+/**
+ * Bundled sample pictures are referenced by path in the templates. Once a template is in use they
+ * are stored inside the card, so that a card is complete by itself.
+ */
+async function settlePictures(): Promise<void> {
+  const before = theCard();
+  if (!hasLinkedImages(before)) return;
+  const inlined = await inlineImages(before).catch(() => null);
+  if (!inlined) return;
+  const found = new Map<string, string>();
+  for (const key of ["front", "back"] as const) {
+    const [a, b] = [before[key], inlined[key]];
+    if (a.background.type === "image" && b.background.type === "image") found.set(a.background.src, b.background.src);
+    a.elements.forEach((el, i) => {
+      const other = b.elements[i];
+      if (el.type === "image" && other?.type === "image") found.set(el.src, other.src);
+    });
+  }
+  const swap = (side: Side): Side => ({
+    background: side.background.type === "image" && found.has(side.background.src) ? { ...side.background, src: found.get(side.background.src)! } : side.background,
+    elements: side.elements.map((el) => (el.type === "image" && found.has(el.src) ? { ...el, src: found.get(el.src)! } : el)),
+  });
+  const { line } = desk();
+  const change = (design: Design) => (hasLinkedImages(design) ? { ...design, front: swap(design.front), back: swap(design.back) } : design);
+  // Also in the past, or Undo would bring the address back.
+  put({ line: { ...line, past: line.past.map(change), now: change(line.now), future: line.future.map(change) } });
+}
+export { settlePictures };
+
+/** Everything that makes a card, without its name, its id and its time. */
+const contents = (design: Design): string => JSON.stringify({ ...design, id: "", name: "", updatedAt: 0, sampleName: undefined, sampleCopy: undefined });
+
+/** The card to begin with: what the address asks for, or what was open last, or a sample. */
+async function choose(): Promise<{ design: Design; stored: boolean }> {
+  const address = new URL(location.href);
+  const template = address.searchParams.get("template");
+  const mine = address.searchParams.has("card");
+  if (template !== null || mine) {
+    for (const key of ["template", "card"]) address.searchParams.delete(key);
+    history.replaceState(history.state, "", address);
+  }
+  if (mine) {
+    const visitor = takeOver();
+    if (visitor) {
+      const design: Design = { ...visitorDesign(visitor), id: uid("d"), updatedAt: Date.now() };
+      const named = visitor.name.trim() ? { ...design, name: visitor.name.trim().slice(0, 80), sampleName: undefined } : design;
+      // The same card handed over twice is still one card.
+      const again = (await listDesigns()).find((one) => contents(one) === contents(named));
+      if (again) return { design: again, stored: true };
+      await saveDesigns([named]).catch(() => undefined);
+      return { design: named, stored: true };
+    }
+  }
+  if (template && TEMPLATES.some(({ id }) => id === template)) return { design: createDesign(template), stored: false };
+  const current = getCurrentId();
+  const last = (current && (await readDesign(current))) || (await listDesigns())[0];
+  return last ? { design: last, stored: true } : { design: createDesign("engraved"), stored: false };
+}
+
+let ready: Promise<void> | null = null;
+/** Resolves when the card that was open last lies on the mat. */
+export const whenOpen = (): Promise<void> => ready ?? Promise.resolve();
+
+/** Opens the desk. The answer closes it again and writes what is still waiting. */
+export function openDesk(): () => void {
+  let active = true;
+  const wanted = /[?&](template|card)[=&]?/.test(location.search);
+  if (desk().opened && !wanted) {
+    // Back from another page of the site: the card still lies there, with everything that can be undone.
+    const { saved, touched } = desk();
+    follow(theCard(), saved.at, touched);
+    ready = Promise.resolve();
+    // Another tab may have changed it in the meantime.
+    queueMicrotask(() => void refresh());
+  } else {
+    ready = choose().then(({ design, stored }) => {
+      if (active) layDown(design, stored);
+    });
+  }
+
+  const leave = () => keeper?.leave();
+  const hide = () => {
+    if (document.visibilityState === "hidden") leave();
+    else void refresh();
+  };
+  /** The same card in two tabs stays the same card: the other one's changes arrive here. */
+  const refresh = async (news?: { at: number | null }) => {
+    const { saved, line, touched } = desk();
+    const { id } = line.now;
+    if (!touched) return;
+    if (saved.pending) {
+      // Both have changes. The next writing puts the other version aside as a card of its own.
+      if (news?.at) keeper?.heard(id);
+      return;
+    }
+    const theirs = await readDesign(id);
+    if (!active || !theirs || desk().line !== line || desk().saved.pending || theirs.updatedAt <= (saved.at ?? 0)) return;
+    put({ line: { past: [...line.past, line.now].slice(-120), now: theirs, future: [], at: 0 }, saved: { ...desk().saved, at: theirs.updatedAt } });
+  };
+  const silence = hearCards((news) => {
+    if (news.id !== theCard().id) return;
+    if (news.at !== null) void refresh(news);
+    else if (desk().touched) toast(t("This card was deleted in another tab"), { id: "gone", description: t("It comes back as soon as you change it here.") });
+  });
+  document.addEventListener("visibilitychange", hide);
+  window.addEventListener("pagehide", leave);
+  return () => {
+    active = false;
+    leave();
+    keeper = null;
+    keepWith(null);
+    silence();
+    document.removeEventListener("visibilitychange", hide);
+    window.removeEventListener("pagehide", leave);
+  };
+}
+
+export type { Kept };
+export { deleteDesigns, listDesigns, saveDesigns };

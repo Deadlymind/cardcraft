@@ -10,6 +10,7 @@ import type { Design } from "@/lib/card/types";
 import { useMeasure } from "@/lib/card/use-measure";
 import { useLocale } from "@/use-locale";
 import { useVisitor, visitorDesign } from "./visitor";
+import "@/ui/controls.css";
 import "./sheet.css";
 
 const MARK = 9;

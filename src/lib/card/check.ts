@@ -371,12 +371,15 @@ export function checkDesign(design: Design, { measure, look, sides = ["front", "
   return found.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
 }
 
-/** Applies every fix there is, one after the other, until nothing more can be done by itself. */
-export function fixAll(design: Design, options: CheckOptions = {}): Design {
+/**
+ * Applies every fix there is, one after the other, until nothing more can be done by itself. `shown` is the
+ * card that is looked at, for example with the details of one person. The changes go to the design itself.
+ */
+export function fixAll(design: Design, options: CheckOptions = {}, shown: (design: Design) => Design = (same) => same): Design {
   let next = design;
   const done = new Set<string>();
   for (let round = 0; round < 60; round++) {
-    const finding = checkDesign(next, options).find((one) => one.fix && !done.has(one.id));
+    const finding = checkDesign(shown(next), options).find((one) => one.fix && !done.has(one.id));
     if (!finding?.fix) break;
     done.add(finding.id);
     next = finding.fix.apply(next);

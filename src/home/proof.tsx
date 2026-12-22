@@ -11,6 +11,7 @@ import type { Design } from "@/lib/card/types";
 import { useMeasure } from "@/lib/card/use-measure";
 import { useLocale } from "@/use-locale";
 import { proofDesign } from "./proof-design";
+import "@/ui/controls.css";
 import "./proof.css";
 
 /** A loop as a pencil draws it: not quite round, and it runs on past its beginning. */

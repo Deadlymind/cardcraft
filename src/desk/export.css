@@ -1,0 +1,311 @@
+/* Everything that leaves the mat. On the left what comes out, on the right how. */
+.export {
+  width: min(1180px, calc(100vw - 32px));
+}
+.export .dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 22px;
+}
+.formats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--panel-tint);
+}
+.formats label {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 16px 14px 14px;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+[dir="rtl"] .formats label {
+  padding: 13px 14px 14px 16px;
+}
+.formats label:has(:checked) {
+  border-color: var(--copper);
+  background: linear-gradient(to bottom left, var(--copper) 0 9.2px, transparent 0) color-mix(in srgb, var(--copper) 9%, var(--panel-tint));
+}
+[dir="rtl"] .formats label:has(:checked) {
+  background: linear-gradient(to bottom right, var(--copper) 0 9.2px, transparent 0) color-mix(in srgb, var(--copper) 9%, var(--panel-tint));
+}
+.formats label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.formats label:hover:not(:has(:checked)) {
+  background: color-mix(in srgb, var(--ink) 6%, var(--panel-tint));
+}
+.formats input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.formats svg {
+  margin-top: 1px;
+  color: var(--copper);
+}
+.formats b {
+  display: block;
+  font-size: 16.5px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.formats small {
+  display: block;
+  margin-top: 3px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.export-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+  gap: 28px;
+  flex: 1;
+  min-height: 0;
+}
+.export-view {
+  --cell: 26px;
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  min-height: 460px;
+  padding: 24px;
+  background:
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 0) 0 0 / var(--cell) var(--cell),
+    linear-gradient(var(--mat-line) 1px, transparent 0) 0 0 / var(--cell) var(--cell),
+    var(--mat);
+}
+.export-view pre {
+  width: 100%;
+  max-height: 420px;
+  overflow: auto;
+  padding: 20px 22px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font: 500 14.5px/1.65 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 2px rgb(6 24 19 / 0.5), 3px 6px 18px rgb(6 24 19 / 0.32);
+}
+.leaves {
+  --high: 190px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 24px;
+  direction: ltr;
+}
+.leaves figure {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.leaves figcaption {
+  color: var(--on-mat);
+  font-size: 14px;
+  font-weight: 600;
+}
+.leaves .page {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: var(--high);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(6 24 19 / 0.5), 3px 6px 18px rgb(6 24 19 / 0.32);
+}
+.page-marks {
+  fill: none;
+  stroke: #14231f;
+  stroke-width: 0.35;
+}
+.leaves[data-count="1"] {
+  --high: 340px;
+}
+.leaves:is([data-count="3"], [data-count="4"]) {
+  --high: 168px;
+}
+[data-upright] .leaves {
+  --high: 340px;
+}
+[data-upright] .leaves:is([data-count="3"], [data-count="4"]) {
+  --high: 188px;
+}
+[data-format="sheet"] .leaves {
+  --high: 350px;
+}
+[data-format="sheet"] .leaves[data-landscape] {
+  --high: 194px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  background: var(--band);
+  color: var(--on-mat);
+  font-size: 15px;
+  font-weight: 600;
+}
+.pager span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+[dir="rtl"] .pager svg {
+  scale: -1 1;
+}
+
+.export-set {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+.export-set > .plain {
+  justify-self: start;
+}
+.export-set .fine {
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ready {
+  display: grid;
+  gap: 10px;
+  padding: 13px 15px;
+  background: var(--panel-tint);
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+.ready p {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 3px 11px;
+}
+.ready svg {
+  margin-top: 1px;
+  color: var(--copper);
+}
+.ready [data-good] svg {
+  color: var(--good);
+}
+.ready .words {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.export-sum {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--soft);
+  font-size: 14.5px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.export-sum progress {
+  flex: none;
+  appearance: none;
+  width: 130px;
+  height: 6px;
+  border: 0;
+  background: var(--line);
+}
+.export-sum progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.export-sum progress::-webkit-progress-value {
+  background: var(--copper);
+}
+.export-sum progress::-moz-progress-bar {
+  background: var(--copper);
+}
+.export .btn[aria-busy="true"] {
+  cursor: progress;
+}
+
+@media (max-width: 1080px) {
+  .formats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .export-parts {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
+    gap: 22px;
+  }
+}
+@media (max-width: 720px) {
+  .export {
+    width: 100vw;
+  }
+  .formats label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 10px 12px !important;
+  }
+  .formats small {
+    display: none;
+  }
+  .formats b {
+    font-size: 15.5px;
+  }
+  .export-parts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .export-view {
+    --cell: 20px;
+    min-height: 0;
+    margin-inline: -20px;
+    padding: 18px 12px;
+  }
+  .export-view pre {
+    max-height: 220px;
+    padding: 14px 16px;
+  }
+  .leaves,
+  .leaves:is([data-count="3"], [data-count="4"]),
+  [data-upright] .leaves:is([data-count="3"], [data-count="4"]) {
+    --high: 112px;
+    gap: 10px 14px;
+  }
+  .leaves[data-count="1"] {
+    --high: 190px;
+  }
+  [data-upright] .leaves,
+  [data-format="sheet"] .leaves {
+    --high: 190px;
+  }
+  [data-format="sheet"] .leaves[data-landscape] {
+    --high: 116px;
+  }
+  .leaves figure {
+    max-width: calc(50% - 7px);
+  }
+  .leaves[data-count="1"] figure {
+    max-width: 100%;
+  }
+  .export footer {
+    gap: 8px 10px;
+  }
+  .export-sum {
+    flex-basis: 100%;
+    font-size: 13.5px;
+  }
+  .export footer .btn {
+    flex: 1;
+    padding-inline: 14px;
+  }
+}

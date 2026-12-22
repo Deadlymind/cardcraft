@@ -41,7 +41,7 @@
   pointer-events: none;
 }
 /* On the home page and in the editor the ruler is a real one, drawn by the page. */
-.top:has(+ main .rule)::after {
+.top:has(+ main :is(.rule, [data-ruler]))::after {
   display: none;
 }
 .brand {

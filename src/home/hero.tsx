@@ -126,16 +126,6 @@ export function Hero() {
         <div className="hero-grid">
           <h1 id="hero-title">This card needs your name</h1>
 
-          <fieldset className="stack">
-            <legend>Paper</legend>
-            {STOCKS.map((stock, i) => (
-              <label key={stock.id} style={{ "--sheet": stock.color, "--i": i } as React.CSSProperties} data-dark={stock.id === "black" || undefined}>
-                <input type="radio" name="paper" value={stock.id} checked={visitor.paper === stock.id} onChange={() => writeVisitor({ paper: stock.id })} />
-                <span>{stock.name}</span>
-              </label>
-            ))}
-          </fieldset>
-
           <div
             ref={stage}
             className="stage"
@@ -168,6 +158,16 @@ export function Hero() {
               </button>
             ))}
           </div>
+
+          <fieldset className="stack">
+            <legend>Paper</legend>
+            {STOCKS.map((stock, i) => (
+              <label key={stock.id} style={{ "--sheet": stock.color, "--i": i } as React.CSSProperties} data-dark={stock.id === "black" || undefined}>
+                <input type="radio" name="paper" value={stock.id} checked={visitor.paper === stock.id} onChange={() => writeVisitor({ paper: stock.id })} />
+                <span>{stock.name}</span>
+              </label>
+            ))}
+          </fieldset>
 
           <div className="hero-words">
             <p>Write your name and your job on it. The back and the QR code follow as you type.</p>

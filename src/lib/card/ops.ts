@@ -352,19 +352,28 @@ export function normalizeDesign(raw: unknown, stored = false): Design | null {
 
 export const FILE_MARKER = "cardcraft-design";
 
-export function serializeDesign(design: Design): string {
-  // Export a portable snapshot. Only local drafts keep translation provenance.
-  const internal = new Set(["sampleFields", "sampleName", "sampleCopy", "sampleText", "sampleLabel"]);
-  return JSON.stringify({ format: FILE_MARKER, version: 1, design }, (key, value) => internal.has(key) ? undefined : value, 2);
-}
+/** A file is a portable snapshot. Only the cards in the browser remember which words are samples. */
+const internal = new Set(["sampleFields", "sampleName", "sampleCopy", "sampleText", "sampleLabel"]);
+const portable = (key: string, value: unknown): unknown => (internal.has(key) ? undefined : value);
 
-/** Reads a design from an exported JSON file. */
-export function parseDesignFile(text: string): Design | null {
+export const serializeDesign = (design: Design): string => JSON.stringify({ format: FILE_MARKER, version: 1, design }, portable, 2);
+
+/** Several cards in one file, as a copy to put away. */
+export const serializeCards = (designs: readonly Design[]): string => JSON.stringify({ format: FILE_MARKER, version: 1, designs }, portable);
+
+/** Reads the cards of a file that came from here. The list is empty when there are none in it. */
+export function parseCards(text: string): Design[] {
   try {
     const data: unknown = JSON.parse(text);
-    if (isRecord(data) && data.format === FILE_MARKER) return normalizeDesign(data.design);
-    return normalizeDesign(data);
+    const own = isRecord(data) && data.format === FILE_MARKER;
+    const list = own ? (Array.isArray(data.designs) ? data.designs : [data.design]) : [data];
+    return list.slice(0, 1000).map((one) => normalizeDesign(one)).filter((one): one is Design => one !== null);
   } catch {
-    return null;
+    return [];
   }
 }
+
+export const parseDesignFile = (text: string): Design | null => parseCards(text)[0] ?? null;
+
+/** Elements from outside, for example from the clipboard: only what is known, with sane values. */
+export const cleanElements = (raw: unknown): CardElement[] => cleanSide({ elements: raw }, true).elements;

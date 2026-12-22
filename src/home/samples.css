@@ -7,8 +7,6 @@
     linear-gradient(90deg, var(--mat-line) 1px, transparent 0) 50% 0 / var(--u) var(--u),
     linear-gradient(var(--mat-line) 1px, transparent 0) 50% 0 / var(--u) var(--u),
     var(--mat);
-  content-visibility: auto;
-  contain-intrinsic-size: auto 1900px;
 }
 .samples > * {
   max-width: var(--wide);

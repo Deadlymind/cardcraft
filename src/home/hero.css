@@ -219,6 +219,7 @@
   position: relative;
   width: calc(var(--u) * 8.5);
   height: calc(var(--u) * 5.5);
+  margin-top: calc(var(--u) * -0.25);
   perspective: calc(var(--u) * 21);
   cursor: pointer;
   /* The card at rest, before the page is awake. */
@@ -427,9 +428,32 @@
   .sides svg {
     width: calc(var(--u) * 1.9);
   }
+  /* Side by side, each one wide enough for a thumb. */
   .stack {
-    display: block;
-    height: calc(var(--u) * 2);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .stack legend {
+    position: static;
+    margin-bottom: 6px;
+    padding: 0;
+  }
+  .stack label,
+  .stack label:nth-of-type(n) {
+    position: relative;
+    width: auto;
+    height: 46px;
+    padding: 0 7px 6px;
+    font-size: 13.5px;
+    rotate: 0deg;
+    translate: 0 0;
+    box-shadow: 0 2px 6px rgb(8 30 24 / 0.3);
+  }
+  .stack label:has(:checked) {
+    outline: 2.5px solid var(--foil-light);
+    outline-offset: 2px;
   }
   .hero-words {
     display: block;
