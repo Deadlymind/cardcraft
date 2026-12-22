@@ -1,3 +1,5 @@
+import { picture } from "@/kit/picture";
+import type { Crop } from "./hidden";
 import type { Design, Side } from "./types";
 
 export interface LoadedImage {
@@ -8,6 +10,8 @@ export interface LoadedImage {
 
 const MAX_SIDE = 2400;
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+/** What the file field, a drop and a paste may bring. */
+export const IMAGE_TYPES = ".png,.jpg,.jpeg,.webp,.gif,.svg,.avif,image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif";
 
 function readAsDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -27,42 +31,66 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** An SVG without a width and a height has only a shape. Browsers disagree about its size, so it gets one. */
+export function sizeSvg(text: string): string {
+  const drawing = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
+  if (drawing.localName !== "svg") throw new Error("The browser could not open this image");
+  const length = (name: string) => {
+    const value = drawing.getAttribute(name) ?? "";
+    return /^\s*[\d.]+\s*(px|pt|mm|cm|in|pc|q)?\s*$/i.test(value) ? Number.parseFloat(value) : 0;
+  };
+  if (length("width") > 0 && length("height") > 0) return text;
+  const box = (drawing.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
+  const [w, h] = box.length === 4 && box[2] > 0 && box[3] > 0 ? [box[2], box[3]] : [300, 150];
+  const scale = 1000 / Math.max(w, h);
+  drawing.setAttribute("width", String(w * scale));
+  drawing.setAttribute("height", String(h * scale));
+  return new XMLSerializer().serializeToString(drawing);
+}
+
+function canvasOf(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width));
+  canvas.height = Math.max(1, Math.round(height));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas is not available in this browser");
+  ctx.imageSmoothingQuality = "high";
+  return [canvas, ctx];
+}
+
 /**
  * Reads a picked image entirely in the browser and stores it as a PNG or JPEG data URL, the two
  * formats a PDF can embed. JPEGs stay JPEG; everything else (PNG, WebP, GIF, SVG, AVIF) becomes
  * PNG so transparency survives. Very large pictures are scaled down to 2400 px on the long side,
- * which is still more than 600 DPI across a business card.
+ * which is still more than 600 dpi across a business card.
  */
-export async function fileToImage(file: Blob): Promise<LoadedImage> {
+export async function fileToImage(file: File | Blob): Promise<LoadedImage> {
   if (file.size > MAX_IMAGE_BYTES) throw new Error("That image is larger than 25 MB");
-  const original = await readAsDataUrl(file);
-  const img = await loadImage(original);
-  let width = img.naturalWidth;
-  let height = img.naturalHeight;
-  if (!width || !height) {
-    // SVG files without a size: give them a sensible raster size.
-    width = 1200;
-    height = 1200;
-  }
+  // Files from some folders come without a type, only with their name.
+  const isVector = file.type === "image/svg+xml" || ("name" in file && /\.svg$/i.test(file.name));
   const isJpeg = file.type === "image/jpeg";
-  const isPng = file.type === "image/png";
-  const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
+  const original = await readAsDataUrl(isVector ? new Blob([sizeSvg(await file.text())], { type: "image/svg+xml" }) : file);
+  const img = await loadImage(original);
+  const { naturalWidth: width, naturalHeight: height } = img;
+  if (!width || !height) throw new Error("The browser could not open this image");
+  const fits = Math.max(width, height) <= MAX_SIDE;
   // Only PNGs pass through untouched. A JPEG is redrawn so that an EXIF rotation is baked in: the PDF
-  // embeds the raw pixels and would otherwise show the photo on its side.
-  if (scale === 1 && isPng && img.naturalWidth) {
-    return { src: original, naturalWidth: width, naturalHeight: height };
-  }
-  const isVector = file.type === "image/svg+xml";
-  const outScale = isVector ? MAX_SIDE / Math.max(width, height) : scale;
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(width * outScale));
-  canvas.height = Math.max(1, Math.round(height * outScale));
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas is not available in this browser");
-  ctx.imageSmoothingQuality = "high";
+  // embeds the raw pixels and would otherwise show the photo on its side. That also drops where it was taken.
+  if (fits && file.type === "image/png") return { src: original, naturalWidth: width, naturalHeight: height };
+  const scale = isVector || !fits ? MAX_SIDE / Math.max(width, height) : 1;
+  const [canvas, ctx] = canvasOf(width * scale, height * scale);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const src = isJpeg ? canvas.toDataURL("image/jpeg", 0.92) : canvas.toDataURL("image/png");
+  const src = await readAsDataUrl(await picture(canvas, isJpeg ? "image/jpeg" : "image/png", 0.92));
   return { src, naturalWidth: canvas.width, naturalHeight: canvas.height };
+}
+
+/** Cuts a part out of a stored picture, in the same format. */
+export async function cropPicture(src: string, part: Crop): Promise<string> {
+  const img = await loadImage(src);
+  const [canvas, ctx] = canvasOf(part.w, part.h);
+  ctx.drawImage(img, part.x, part.y, part.w, part.h, 0, 0, canvas.width, canvas.height);
+  const type = src.startsWith("data:image/jpeg") ? "image/jpeg" : "image/png";
+  return readAsDataUrl(await picture(canvas, type, 0.95));
 }
 
 const inlined = new Map<string, Promise<string>>();

@@ -29,6 +29,25 @@ function mainFont(design: Design, side: SideKey): string {
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "dm-sans";
 }
 
+/** The initials of the name, for a monogram that follows whoever the card belongs to. */
+export function newInitials(design: Design, side: SideKey): CardElement {
+  return {
+    ...base(design, 60, 30),
+    type: "text",
+    text: "",
+    initials: design.details.name.trim() || !design.details.company.trim() ? "name" : "company",
+    font: mainFont(design, side),
+    weight: 700,
+    size: 24,
+    color: design.brand,
+    spacing: 0,
+    lineHeight: 1.2,
+    align: "center",
+    kern: true,
+    fit: true,
+  };
+}
+
 export function newText(design: Design, side: SideKey, kind: "heading" | "body", field?: FieldKey): CardElement {
   const heading = kind === "heading";
   const w = Math.min(design.width - 24, heading ? 150 : 120);
@@ -45,6 +64,9 @@ export function newText(design: Design, side: SideKey, kind: "heading" | "body",
     spacing: 0,
     lineHeight: heading ? 1.2 : 1.3,
     align: "left",
+    kern: true,
+    // A detail differs from person to person, so its line gets smaller before it breaks.
+    fit: field && field !== "address" && field !== "tagline" ? true : undefined,
   };
 }
 

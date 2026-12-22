@@ -4,6 +4,7 @@ import { DEFAULT_FONT, FONTS, nearestWeight } from "./fonts";
 import { ICONS } from "./icons";
 import { CUSTOM_SIZE_LIMITS, DEFAULT_BLEED, DEFAULT_SAFE, MAX_BLEED, MAX_SAFE, SIZE_PRESETS } from "./sizes";
 import {
+  DEFAULT_LOOK,
   EMPTY_DETAILS,
   FIELD_KEYS,
   FIELD_LABELS,
@@ -13,8 +14,10 @@ import {
   type Design,
   type Details,
   type FieldKey,
+  type Look,
   type Side,
   type SideKey,
+  type Team,
 } from "./types";
 
 export function withSide(design: Design, side: SideKey, fn: (s: Side) => Side): Design {
@@ -90,6 +93,7 @@ export function elementName(el: CardElement, details: Details): string {
   if (el.label) return el.label;
   switch (el.type) {
     case "text": {
+      if (el.initials) return t("Initials");
       if (el.field) return details[el.field]?.trim() ? `${t(FIELD_LABELS[el.field])}: ${details[el.field].split("\n")[0]}` : t(`${FIELD_LABELS[el.field]} (empty)`);
       return el.text.split("\n")[0].slice(0, 40) || t("Text");
     }
@@ -146,51 +150,8 @@ export function recolorDesign(design: Design, to: string): Design {
   if (!target || target === normalizeHex(design.brand)) return design;
   const map = brandMapper(design.brand, target);
   const side = (s: Side): Side => ({ background: mapBackgroundColors(s.background, map), elements: s.elements.map((el) => mapElementColors(el, map)) });
-  return { ...design, brand: target, front: side(design.front), back: side(design.back) };
-}
-
-function roughHeight(el: CardElement): number {
-  return el.type === "text" ? el.size * el.lineHeight * Math.max(1, el.text.split("\n").length) : el.h;
-}
-
-/**
- * Fits a design to a new trim size. Elements keep their place relative to the nearest edge or the
- * centre, type and free-standing shapes scale evenly, and edge-to-edge shapes stretch with the card.
- */
-export function resizeDesign(design: Design, width: number, height: number, sizeId: string): Design {
-  const W = design.width;
-  const H = design.height;
-  if (Math.abs(W - width) < 0.01 && Math.abs(H - height) < 0.01) return design.sizeId === sizeId ? design : { ...design, sizeId };
-  const sx = width / W;
-  const sy = height / H;
-  const s = Math.min(sx, sy);
-  const edge = 1.5;
-  const fit = (el: CardElement): CardElement => {
-    const h = roughHeight(el);
-    const left = el.x <= edge;
-    const right = el.x + el.w >= W - edge;
-    const top = el.y <= edge;
-    const bottom = el.y + h >= H - edge;
-    const stretchy = (el.type === "shape" && el.shape !== "ellipse") || el.type === "image";
-    const scaleW = left && right ? sx : stretchy && (left || right) ? sx : s;
-    const scaleH = stretchy && (top || bottom) ? sy : s;
-    const w2 = el.w * scaleW;
-    const h2 = h * (el.type === "text" ? s : scaleH);
-    const cx = el.x + el.w / 2;
-    const cy = el.y + h / 2;
-    const x2 = left ? el.x * sx : right ? (el.x + el.w) * sx - w2 : cx < W / 3 ? el.x * sx : cx > (2 * W) / 3 ? (el.x + el.w) * sx - w2 : cx * sx - w2 / 2;
-    const y2 = top ? el.y * sy : bottom ? (el.y + h) * sy - h2 : cy < H / 3 ? el.y * sy : cy > (2 * H) / 3 ? (el.y + h) * sy - h2 : cy * sy - h2 / 2;
-    const base = { ...el, x: x2, y: y2, w: w2, h: el.type === "text" ? el.h : h2 };
-    if (base.type === "text") return { ...base, size: Math.max(3, base.size * s) };
-    if (base.type === "shape") return { ...base, strokeWidth: base.strokeWidth * s, radius: base.radius * s };
-    if (base.type === "icon" || base.type === "qr") {
-      const side = Math.min(w2, h2);
-      return { ...base, w: side, h: side };
-    }
-    return base;
-  };
-  const side = (sd: Side): Side => ({ ...sd, elements: sd.elements.map(fit) });
-  return { ...design, sizeId, width, height, front: side(design.front), back: side(design.back) };
+  const { look } = design;
+  return { ...design, brand: target, front: side(design.front), back: side(design.back), look: look && { ...look, foil: map(look.foil), edge: look.edge && map(look.edge) } };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -231,6 +192,7 @@ function cleanElement(raw: unknown, stored: boolean): CardElement | null {
         text: str(raw.text),
         sampleText: stored && raw.sampleText === true ? true : undefined,
         field: field(raw.field),
+        initials: raw.initials === "name" || raw.initials === "company" ? raw.initials : undefined,
         font,
         weight: nearestWeight(font, num(raw.weight, 400, 100, 900)),
         size: num(raw.size, 9, 2, 400),
@@ -239,6 +201,8 @@ function cleanElement(raw: unknown, stored: boolean): CardElement | null {
         lineHeight: num(raw.lineHeight, 1.25, 0.6, 4),
         align: raw.align === "center" || raw.align === "right" ? raw.align : "left",
         upper: raw.upper === true ? true : undefined,
+        kern: raw.kern === true ? true : undefined,
+        fit: raw.fit === true ? true : undefined,
       };
     }
     case "shape":
@@ -323,6 +287,33 @@ function cleanSide(raw: unknown, stored: boolean): Side {
   return { background: cleanBackground(r.background), elements };
 }
 
+function cleanLook(raw: unknown): Look | undefined {
+  if (!isRecord(raw)) return undefined;
+  return {
+    thickness: num(raw.thickness, DEFAULT_LOOK.thickness, 0.2, 2),
+    edge: optionalColor(raw.edge, ""),
+    finish: raw.finish === "foil" || raw.finish === "raised" ? raw.finish : "none",
+    foil: color(raw.foil, DEFAULT_LOOK.foil),
+    parts: Array.isArray(raw.parts) ? raw.parts.filter((id): id is string => typeof id === "string").slice(0, MAX_ELEMENTS * 2) : [],
+    stock: raw.stock === true ? true : undefined,
+  };
+}
+
+function cleanTeam(raw: unknown): Team | undefined {
+  if (!isRecord(raw) || !Array.isArray(raw.people) || !Array.isArray(raw.columns)) return undefined;
+  const { columns: wanted } = raw;
+  const columns = FIELD_KEYS.filter((key) => wanted.includes(key)).sort((a, b) => wanted.indexOf(a) - wanted.indexOf(b));
+  const seen = new Set<string>();
+  const people = raw.people.slice(0, 500).filter(isRecord).map((person) => {
+    let id = str(person.id, "", 60) || uid("p");
+    if (seen.has(id)) id = uid("p");
+    seen.add(id);
+    const details = isRecord(person.details) ? person.details : {};
+    return { id, copies: Math.round(num(person.copies, 1, 0, 250)), details: Object.fromEntries(columns.map((key) => [key, str(details[key], "", 400)])) };
+  });
+  return columns.length || people.length ? { columns, people } : undefined;
+}
+
 /**
  * Rebuilds a design from untrusted JSON (an imported file or stored data), keeping only known
  * fields with sane values. Returns null when the input is not a design at all.
@@ -353,6 +344,8 @@ export function normalizeDesign(raw: unknown, stored = false): Design | null {
     details,
     front: cleanSide(raw.front, stored),
     back: cleanSide(raw.back, stored),
+    look: cleanLook(raw.look),
+    team: cleanTeam(raw.team),
     updatedAt: num(raw.updatedAt, Date.now(), 0, 1e15),
   };
 }

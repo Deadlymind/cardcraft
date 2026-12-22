@@ -1,20 +1,16 @@
 import type { MetadataRoute } from "next";
-import { siteConfig } from "@/lib/site";
+import { product } from "@/site/product";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages: { path: string; priority: number; changeFrequency: "weekly" | "monthly" | "yearly" }[] = [
-    { path: "/", priority: 1, changeFrequency: "weekly" },
-    { path: "/editor/", priority: 0.9, changeFrequency: "monthly" },
-    { path: "/faq/", priority: 0.6, changeFrequency: "monthly" },
-    { path: "/privacy/", priority: 0.3, changeFrequency: "yearly" },
-  ];
   const lastModified = new Date();
-  return pages.map((p) => ({
-    url: `${siteConfig.url}${p.path}`,
-    lastModified,
-    changeFrequency: p.changeFrequency,
-    priority: p.priority,
-  }));
+  return (
+    [
+      ["/", 1],
+      ["/editor/", 0.9],
+      ["/faq/", 0.6],
+      ["/privacy/", 0.3],
+    ] as const
+  ).map(([path, priority]) => ({ url: `${product.url}${path}`, lastModified, priority }));
 }

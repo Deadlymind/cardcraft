@@ -35,6 +35,8 @@ export interface TextElement extends BaseElement {
   text: string;
   /** When set, the element shows this detail instead of `text` and disappears while it is empty. */
   field?: FieldKey;
+  /** When set, the element shows the initials of this detail. */
+  initials?: "name" | "company";
   font: string;
   weight: number;
   /** Font size in points. */
@@ -46,6 +48,10 @@ export interface TextElement extends BaseElement {
   lineHeight: number;
   align: Align;
   upper?: boolean;
+  /** Sets pairs such as "Yo" and "AV" closer. Cards from before this existed stay as they were. */
+  kern?: boolean;
+  /** One line that gets smaller, instead of breaking, when it is too long for its box. */
+  fit?: boolean;
 }
 
 export interface ShapeElement extends BaseElement {
@@ -107,7 +113,40 @@ export interface Side {
   elements: CardElement[];
 }
 
+export type Finish = "none" | "foil" | "raised";
+
+/** What the finished card is made of. It changes the 3D preview and the foil layer, not the artwork. */
+export interface Look {
+  /** Thickness of the card in millimetres. */
+  thickness: number;
+  /** Colour of the cut edge. Empty string means the colour of the paper. */
+  edge: string;
+  finish: Finish;
+  /** Colour of the foil. */
+  foil: string;
+  /** Ids of the elements that get the finish, on either side. */
+  parts: string[];
+  /** The card is printed on paper of its background colour, so that colour stays out of the files. */
+  stock?: boolean;
+}
+
+/** One person of a team. Only the fields that are columns of the list count. */
+export interface Person {
+  id: string;
+  /** How many cards of this person go on the print sheets. */
+  copies: number;
+  details: Partial<Details>;
+}
+
+export interface Team {
+  /** The details that differ from person to person, in the order of the table. */
+  columns: FieldKey[];
+  people: Person[];
+}
+
 export interface Design {
+  look?: Look;
+  team?: Team;
   sampleFields?: FieldKey[];
   sampleName?: boolean;
   sampleCopy?: { base: string; count: number };
@@ -158,6 +197,8 @@ export const FIELD_LABELS: Record<FieldKey, string> = {
   instagram: "Instagram",
   social: "Other handle",
 };
+
+export const DEFAULT_LOOK: Look = { thickness: 0.4, edge: "", finish: "none", foil: "#b8622b", parts: [] };
 
 let counter = 0;
 /** A short unique id for elements and designs. */

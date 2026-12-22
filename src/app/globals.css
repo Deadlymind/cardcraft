@@ -1,210 +1,280 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-fraunces), Georgia, serif;
-  --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
-  --color-brand-soft: var(--brand-soft);
-  --color-pasteboard: var(--pasteboard);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
-
+/*
+ * CardCraft: a cutting mat with paper on it. The mat is the ground of the whole site, dark on the home page
+ * and in the editor, pale where there is much to read. Paper has square corners and casts a shadow only when
+ * something lifts it.
+ */
 :root {
-  /* Warm paper neutrals with a copper foil accent. */
-  --background: oklch(0.992 0.004 85);
-  --foreground: oklch(0.19 0.012 60);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.19 0.012 60);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.19 0.012 60);
-  --primary: oklch(0.23 0.012 60);
-  --primary-foreground: oklch(0.985 0.004 85);
-  --brand: oklch(0.56 0.14 45);
-  --brand-foreground: oklch(0.99 0.01 80);
-  --brand-soft: oklch(0.95 0.03 62);
-  --pasteboard: oklch(0.945 0.006 85);
-  --secondary: oklch(0.962 0.006 85);
-  --secondary-foreground: oklch(0.23 0.012 60);
-  --muted: oklch(0.962 0.006 85);
-  --muted-foreground: oklch(0.5 0.012 60);
-  --accent: oklch(0.962 0.006 85);
-  --accent-foreground: oklch(0.23 0.012 60);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.905 0.008 85);
-  --input: oklch(0.905 0.008 85);
-  --ring: oklch(0.68 0.06 50);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --mat: #1d5a4b;
+  --mat-line: #2f7462;
+  --band: #174a3e;
+  --on-mat: #f4f3ea;
+  --on-mat-soft: #c3ddd3;
+  --foil: #b8622b;
+  --foil-light: #f0955c;
+  --paper: #fbfaf6;
+  --paper-ink: #14231f;
+
+  --ground: #d7e6df;
+  --ground-line: #c0d6cc;
+  --ink: #14231f;
+  --soft: #41544d;
+  --panel: #fbfaf6;
+  --panel-tint: #edf1ec;
+  --line: #d3dad4;
+  --edge: #74867e;
+  --copper: #9c4d1b;
+  --fill: #a8551f;
+  --fill-hover: #8c4416;
+  --on-fill: #ffffff;
+  --good: #1d6a4a;
+  --bad: #a92a1a;
+  --bad-tint: #f8e4de;
+  --focus: #14231f;
+
+  --text: var(--font-text), "Loadout Script", system-ui, sans-serif;
+  --head: var(--font-head), "Loadout Script", Georgia, serif;
+  --gutter: clamp(20px, 5vw, 84px);
+  --wide: 1320px;
+
+  --k-paper: var(--panel);
+  --k-ink: var(--ink);
+  --k-muted: var(--soft);
+  --k-line: var(--line);
+  --k-accent: var(--fill);
+  --k-on-accent: var(--on-fill);
+  --k-radius: 3px;
+  --k-font: var(--text);
+  --k-display: var(--head);
+  color-scheme: light;
+}
+:root.dark {
+  --ground: #123a31;
+  --ground-line: #1d4d42;
+  --ink: #e9f0eb;
+  --soft: #a9c4ba;
+  --panel: #0f2a23;
+  --panel-tint: #17362e;
+  --line: #2a4c42;
+  --edge: #7a9b8f;
+  --copper: #f0955c;
+  --fill: #f0955c;
+  --fill-hover: #ffb286;
+  --on-fill: #14231f;
+  --good: #8fd3b0;
+  --bad: #ffa08d;
+  --bad-tint: #4a221a;
+  --focus: #f4f3ea;
+  color-scheme: dark;
+}
+/* Bodoni and Figtree have no Cyrillic and no Vietnamese, and one typeface for a whole word reads better than two. */
+:root:is([lang="uk"], [lang="vi"]) {
+  --text: var(--font-text-too), "Loadout Script", system-ui, sans-serif;
+  --head: var(--font-head-too), "Loadout Script", Georgia, serif;
+}
+/* In these languages words have a typeface of their own. */
+html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(body, p, button, nav a, summary, select, input, textarea, label, legend, a.btn, dt, dd, th, td) {
+  font-family: var(--text) !important;
 }
 
-.dark {
-  --background: oklch(0.165 0.006 60);
-  --foreground: oklch(0.965 0.006 85);
-  --card: oklch(0.21 0.007 60);
-  --card-foreground: oklch(0.965 0.006 85);
-  --popover: oklch(0.21 0.007 60);
-  --popover-foreground: oklch(0.965 0.006 85);
-  --primary: oklch(0.92 0.008 85);
-  --primary-foreground: oklch(0.21 0.007 60);
-  --brand: oklch(0.74 0.125 55);
-  --brand-foreground: oklch(0.18 0.03 50);
-  --brand-soft: oklch(0.3 0.05 50);
-  --pasteboard: oklch(0.125 0.005 60);
-  --secondary: oklch(0.265 0.007 60);
-  --secondary-foreground: oklch(0.965 0.006 85);
-  --muted: oklch(0.265 0.007 60);
-  --muted-foreground: oklch(0.72 0.01 70);
-  --accent: oklch(0.265 0.007 60);
-  --accent-foreground: oklch(0.965 0.006 85);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.6 0.07 55);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  button:not(:disabled), [role="button"]:not(:disabled) {
-    cursor: pointer;
-  }
-  html {
-    @apply font-sans;
-  }
-  h1, h2, h3 {
-    font-family: var(--font-heading);
-    font-optical-sizing: auto;
-  }
+* {
+  margin: 0;
 }
-
-@layer utilities {
-  /* A cutting-mat grid behind the hero and the card stacks. */
-  .bg-cutting-mat {
-    background-image:
-      linear-gradient(color-mix(in oklch, var(--foreground) 5%, transparent) 1px, transparent 1px),
-      linear-gradient(90deg, color-mix(in oklch, var(--foreground) 5%, transparent) 1px, transparent 1px);
-    background-size: 24px 24px;
-  }
-  .tabular {
-    font-variant-numeric: tabular-nums;
-  }
-  /* Paper card shadow used for previews. */
-  .shadow-card {
-    box-shadow:
-      0 1px 1px rgb(0 0 0 / 0.06),
-      0 6px 14px -4px rgb(0 0 0 / 0.14),
-      0 18px 36px -12px rgb(0 0 0 / 0.18);
-  }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 24px;
+  -webkit-tap-highlight-color: transparent;
 }
-
-/* The five editor tabs and the download dialog share narrow columns. */
-html:not([lang="en"]) :is(aside, [role="dialog"]) :is([data-slot="tabs-trigger"], [data-slot="button"]:not([aria-label])) {
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  color: var(--ink);
+  font: 450 17px/1.55 var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+main {
+  flex: 1;
+}
+main:focus {
+  outline: none;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+button,
+a,
+input,
+select,
+label,
+summary {
+  touch-action: manipulation;
+}
+:disabled {
+  cursor: not-allowed;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+fieldset {
+  border: 0;
+  padding: 0;
   min-width: 0;
-  height: auto;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.35;
-  padding-block: 0.45rem;
 }
-html:not([lang="en"]) aside [data-slot="tabs-trigger"] {
-  padding-inline: 2px;
-  hyphens: auto;
+a {
+  color: inherit;
 }
-html:not([lang="en"]) aside [data-slot="tabs-list"] {
-  align-items: stretch;
+h1,
+h2,
+h3 {
+  font-family: var(--head);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+/* Letters that join must not be moved, and marks above and below need room. */
+html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(h1, h2, h3) {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+html:is([lang="vi"], [lang="ja"], [lang="ko"], [lang="zh"]) :is(h1, h2, h3) {
+  letter-spacing: 0;
+  line-height: 1.16;
+}
+p {
+  text-wrap: pretty;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--foil);
+  color: #ffffff;
+}
+[hidden] {
+  display: none !important;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* The thumb travels a fixed physical distance to the right. Keep that track
-   left-to-right while its label follows the active writing direction. */
-[data-slot="switch"] {
-  direction: ltr;
+/* The mat itself, wherever it lies. What stands on it keeps its light words in both themes. */
+.mat {
+  --ink: var(--on-mat);
+  --soft: var(--on-mat-soft);
+  --focus: var(--on-mat);
+  background: var(--mat);
+  color: var(--on-mat);
 }
 
-html[dir="rtl"] [data-slot="dialog-header"] {
-  padding-inline-start: 1.75rem;
-  text-align: start;
+/* A button is a small card with a copper corner. On the mat it is white, on pale ground it is black. */
+.btn {
+  --card: var(--paper-ink);
+  --card-ink: #ffffff;
+  --corner: 13px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 12px 26px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom left, var(--foil) 0 calc(var(--corner) * 0.7071), transparent 0) var(--card);
+  color: var(--card-ink);
+  font: 650 17px/1.2 var(--text);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: --corner 0.16s;
+}
+@property --corner {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 13px;
+}
+[dir="rtl"] .btn {
+  background: linear-gradient(to bottom right, var(--foil) 0 calc(var(--corner) * 0.7071), transparent 0) var(--card);
+}
+.btn:hover:not(:disabled) {
+  --corner: 22px;
+}
+.btn svg {
+  flex: none;
+}
+.mat .btn,
+.dark .btn {
+  --card: var(--paper);
+  --card-ink: var(--paper-ink);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  --corner: 0px;
+  opacity: 0.55;
+}
+.btn.second {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.btn.second:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.link {
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.link:hover {
+  text-decoration-thickness: 3px;
 }
 
-html:not([lang="en"]) [data-slot="select-trigger"] {
-  white-space: normal;
-  min-height: 2rem;
-  height: auto;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
-
-html:not([lang="en"]) [data-slot="select-value"] {
-  flex-wrap: wrap;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
+@media (forced-colors: active) {
+  .btn {
+    border: 1px solid;
+  }
 }

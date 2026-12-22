@@ -1,3 +1,5 @@
+import type { ImageElement } from "./types";
+
 export interface Box {
   x: number;
   y: number;
@@ -98,3 +100,25 @@ export function snapAxis(moving: number[], targets: number[], threshold: number)
 }
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The two ends of a CSS-style linear gradient line across a box (0° points up, 90° right). */
+export function gradientLine(width: number, height: number, angle: number) {
+  const a = (angle * Math.PI) / 180;
+  const dx = Math.sin(a);
+  const dy = -Math.cos(a);
+  const half = (Math.abs(width * dx) + Math.abs(height * dy)) / 2;
+  return { x1: width / 2 - dx * half, y1: height / 2 - dy * half, x2: width / 2 + dx * half, y2: height / 2 + dy * half };
+}
+
+/** Where a "cover" image lands when it fills a box: the drawn rectangle, which overflows the box. */
+export function coverRect(box: { x: number; y: number; w: number; h: number }, naturalWidth: number, naturalHeight: number, fit: "cover" | "contain") {
+  const scale = fit === "cover" ? Math.max(box.w / naturalWidth, box.h / naturalHeight) : Math.min(box.w / naturalWidth, box.h / naturalHeight);
+  const w = naturalWidth * scale;
+  const h = naturalHeight * scale;
+  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
+}
+
+/** Corner radius of an image mask in points. */
+export function imageRadius(el: Pick<ImageElement, "w" | "h" | "radius">): number {
+  return (Math.min(el.w, el.h) / 2) * Math.min(1, Math.max(0, el.radius));
+}

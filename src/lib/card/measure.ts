@@ -44,16 +44,16 @@ function ensureNode(): SVGTextElement {
   svg.setAttribute("aria-hidden", "true");
   svg.style.cssText = "position:absolute;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none";
   node = document.createElementNS("http://www.w3.org/2000/svg", "text");
-  node.style.cssText = "font-kerning:none;font-variant-ligatures:none;white-space:pre";
+  node.style.cssText = "font-variant-ligatures:none;white-space:pre";
   svg.appendChild(node);
   document.body.appendChild(svg);
   return node;
 }
 
-export const browserMeasure: Measure = (text, key, size) => {
+export const browserMeasure: Measure = (text, key, size, kern) => {
   if (!text) return 0;
   hook();
-  const id = `${key}|${text}`;
+  const id = `${key}|${kern ? 1 : 0}|${text}`;
   let width = cache.get(id);
   if (width === undefined) {
     const { id: family, weight } = splitKey(key);
@@ -62,6 +62,7 @@ export const browserMeasure: Measure = (text, key, size) => {
     el.setAttribute("direction", textDirection(text));
     el.setAttribute("font-weight", String(weight));
     el.setAttribute("font-size", String(BASE));
+    el.style.fontKerning = kern ? "normal" : "none";
     el.textContent = text;
     width = el.getComputedTextLength();
     // Only remember widths measured with the real font; a fallback font would give wrong breaks.
@@ -105,10 +106,11 @@ export function artworkText(design: Design): string {
     .join("");
 }
 
-export async function ensureArtworkFonts(design: Design, keys: string[]): Promise<void> {
+/** Loads what these cards need: their own fonts, and the letters of other scripts that those lack. */
+export async function ensureArtworkFonts(designs: readonly Design[], keys: string[]): Promise<void> {
   await ensureFonts(keys);
   if (typeof document === "undefined" || !document.fonts) return;
-  const content = artworkText(design);
+  const content = designs.map(artworkText).join("");
   const font = '400 100px "Loadout Script"';
   if (content && !document.fonts.check(font, content)) {
     await document.fonts.load(font, content);

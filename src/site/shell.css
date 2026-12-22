@@ -1,0 +1,209 @@
+.skip {
+  position: absolute;
+  z-index: 60;
+  inset-inline-start: 12px;
+  top: -80px;
+  padding: 12px 18px;
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-weight: 650;
+}
+.skip:focus {
+  top: 10px;
+}
+
+/* The margin of the mat. Its lower edge is the ruler. */
+.top {
+  --ink: var(--on-mat);
+  --soft: var(--on-mat-soft);
+  --focus: var(--on-mat);
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 3vw, 46px);
+  min-height: 66px;
+  padding: 8px var(--gutter) 16px;
+  background: var(--band);
+  color: var(--on-mat);
+}
+.top::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  --cm: 40px;
+  background:
+    repeating-linear-gradient(90deg, var(--on-mat-soft) 0 1px, transparent 1px var(--cm)) 0 100% / 100% 8px no-repeat,
+    repeating-linear-gradient(90deg, var(--on-mat-soft) 0 1px, transparent 1px calc(var(--cm) / 10)) 0 100% / 100% 4px no-repeat;
+  opacity: 0.55;
+  pointer-events: none;
+}
+/* On the home page and in the editor the ruler is a real one, drawn by the page. */
+.top:has(+ main .rule)::after {
+  display: none;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  font: 600 25px/1 var(--head);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.brand img {
+  border-radius: 8px;
+}
+.top-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px clamp(16px, 2.2vw, 34px);
+}
+.top-links a {
+  padding-block: 10px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.top-links a:hover,
+.top-links a[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 7px;
+}
+.top-links a[aria-current] {
+  text-decoration-color: var(--foil-light);
+  text-decoration-thickness: 3px;
+}
+.top-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.tool {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 2px;
+  flex: none;
+}
+.tool:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.top .ld-lang {
+  height: 44px;
+  min-width: 44px;
+  border-radius: 2px;
+  font: 600 14px/1 var(--text);
+}
+.dark .sun,
+:root:not(.dark) .moon {
+  display: none;
+}
+.top-menu {
+  display: none;
+}
+
+.drawer {
+  position: fixed;
+  inset: 0 0 auto auto;
+  width: min(340px, 86vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 12px 24px 24px;
+  border: 0;
+  background: var(--band);
+  color: var(--on-mat);
+}
+[dir="rtl"] .drawer {
+  inset: 0 auto auto 0;
+}
+.drawer::backdrop {
+  background: rgb(8 24 19 / 0.62);
+}
+.drawer > .tool {
+  margin-inline-start: auto;
+  display: grid;
+}
+.drawer nav {
+  display: grid;
+  margin-top: 10px;
+}
+.drawer a {
+  padding: 15px 2px;
+  border-bottom: 1px solid var(--mat-line);
+  font: 500 31px/1.1 var(--head);
+  text-decoration: none;
+}
+.drawer a[aria-current] {
+  text-decoration: underline;
+  text-decoration-color: var(--foil-light);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+}
+
+.foot {
+  --focus: var(--on-mat);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 40px;
+  padding: 26px var(--gutter) 30px;
+  background: var(--band);
+  color: var(--on-mat);
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 30px;
+}
+.foot a {
+  padding-block: 10px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.foot a:hover {
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 860px) {
+  .top {
+    min-height: 60px;
+    padding-inline: 16px 10px;
+    padding-block: 6px 12px;
+  }
+  .top-links {
+    display: none;
+  }
+  .top-menu {
+    display: inline-grid;
+  }
+  .top-tools {
+    gap: 0;
+  }
+  .brand {
+    font-size: 23px;
+    gap: 9px;
+  }
+}
+@media (max-width: 380px) {
+  .top .tool,
+  .top .ld-lang {
+    width: 40px;
+    min-width: 40px;
+  }
+}
+@media print {
+  .top,
+  .foot,
+  .skip {
+    display: none;
+  }
+}

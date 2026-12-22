@@ -1,0 +1,64 @@
+/* A card as a thing: two faces and four cut edges in true proportion. The parent gives the perspective. */
+.slab {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  direction: ltr;
+  transform-style: preserve-3d;
+}
+.slab-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  background: var(--slab-paper, #ffffff);
+}
+.slab-face > svg {
+  width: 100%;
+  height: 100%;
+}
+.slab-front {
+  transform: translateZ(calc(var(--thick, 4px) / 2));
+}
+.slab-back {
+  transform: rotateY(180deg) translateZ(calc(var(--thick, 4px) / 2));
+}
+/* A face that turns away from the light gets a little darker. */
+.slab-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #0b2a22;
+  opacity: var(--shade, 0);
+  pointer-events: none;
+}
+.slab-edge {
+  position: absolute;
+  background: var(--slab-edge, #ddd8cc);
+}
+.slab-edge[data-at="top"],
+.slab-edge[data-at="bottom"] {
+  inset-inline: 0;
+  height: var(--thick, 4px);
+  transform: rotateX(90deg);
+}
+.slab-edge[data-at="top"] {
+  top: calc(var(--thick, 4px) / -2);
+}
+.slab-edge[data-at="bottom"] {
+  bottom: calc(var(--thick, 4px) / -2);
+  filter: brightness(0.82);
+}
+.slab-edge[data-at="left"],
+.slab-edge[data-at="right"] {
+  inset-block: 0;
+  width: var(--thick, 4px);
+  transform: rotateY(90deg);
+}
+.slab-edge[data-at="left"] {
+  left: calc(var(--thick, 4px) / -2);
+  filter: brightness(0.92);
+}
+.slab-edge[data-at="right"] {
+  right: calc(var(--thick, 4px) / -2);
+  filter: brightness(0.88);
+}

@@ -1,10 +1,12 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { CardSvg } from "@/components/card/card-svg";
+import { picture } from "@/kit/picture";
+import { CardSvg } from "../card-svg";
 import { fontFaceCss } from "../fonts";
 import { inlineImages } from "../image";
 import { artworkText, browserMeasure, ensureArtworkFonts, usedFontKeys } from "../measure";
 import type { Design, SideKey } from "../types";
+import { crc32 } from "../zip";
 import { fontDataUrl, scriptFontCss } from "./font-data";
 
 export interface PngOptions {
@@ -29,7 +31,7 @@ export function pngSize(design: Design, options: PngOptions): { width: number; h
 export async function renderSvg(source: Design, side: SideKey, bleed: number, size?: { width: number; height: number }): Promise<string> {
   const design = await inlineImages(source);
   const keys = usedFontKeys(design);
-  await ensureArtworkFonts(design, keys);
+  await ensureArtworkFonts([design], keys);
   const urls = new Map<string, string>();
   await Promise.all(keys.map(async (k) => urls.set(k, await fontDataUrl(k))));
   const fontCss = fontFaceCss(keys, (k) => urls.get(k) ?? "") + await scriptFontCss(artworkText(design));
@@ -45,22 +47,6 @@ export async function renderSvg(source: Design, side: SideKey, bleed: number, si
   } finally {
     root.unmount();
   }
-}
-
-const CRC_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    table[n] = c >>> 0;
-  }
-  return table;
-})();
-
-function crc32(bytes: Uint8Array): number {
-  let c = 0xffffffff;
-  for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
 }
 
 /** Writes the print resolution into the PNG (a pHYs chunk) so layout software places it at its real size. */
@@ -104,8 +90,7 @@ export async function renderPng(design: Design, side: SideKey, options: PngOptio
     if (!ctx) throw new Error("Canvas is not available in this browser");
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, 0, 0, size.width, size.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!blob) throw new Error("Could not encode the PNG");
+    const blob = await picture(canvas, "image/png");
     const bytes = setPngDpi(new Uint8Array(await blob.arrayBuffer()), options.dpi);
     return new Blob([bytes as BlobPart], { type: "image/png" });
   } finally {

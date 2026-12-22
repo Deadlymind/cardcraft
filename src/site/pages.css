@@ -1,0 +1,233 @@
+/* The pages beside the tool: a pale mat with paper on it. */
+.page {
+  --cm: 40px;
+  padding: clamp(40px, 6vw, 88px) var(--gutter) clamp(64px, 8vw, 120px);
+  background:
+    linear-gradient(90deg, var(--ground-line) 1px, transparent 0) 0 0 / var(--cm) var(--cm),
+    linear-gradient(var(--ground-line) 1px, transparent 0) 0 0 / var(--cm) var(--cm);
+}
+.page > * {
+  max-width: var(--wide);
+  margin-inline: auto;
+}
+.page h1 {
+  font-size: clamp(42px, 5.6vw, 84px);
+}
+.page h2 {
+  font-size: clamp(25px, 2.2vw, 33px);
+  line-height: 1.14;
+}
+
+/* Questions */
+.faq {
+  --side: minmax(0, 5fr);
+  display: grid;
+  grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, var(--wide)) minmax(var(--gutter), 1fr);
+  padding-inline: 0;
+}
+.faq > * {
+  grid-column: 2;
+}
+.faq-side {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  align-items: end;
+  gap: 22px clamp(32px, 5vw, 84px);
+  width: 100%;
+  margin-bottom: clamp(36px, 5vw, 72px);
+}
+.faq-side h1 {
+  grid-row: span 2;
+  max-width: 11em;
+}
+.faq-side p {
+  font-size: 19px;
+}
+.faq-side .btn {
+  justify-self: start;
+}
+.faq-sheet {
+  width: 100%;
+  background: var(--panel);
+}
+/* No line across the paper: where one answer ends, the sheet has marks for the knife at both edges. */
+.faq-sheet section {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 12px clamp(32px, 5vw, 84px);
+  padding: clamp(26px, 3vw, 40px) clamp(30px, 5vw, 76px);
+}
+.faq-sheet section + section::before,
+.faq-sheet section + section::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 18px;
+  border-top: 1.5px solid var(--ink);
+}
+.faq-sheet section + section::before {
+  inset-inline-start: 0;
+}
+.faq-sheet section + section::after {
+  inset-inline-end: 0;
+}
+.faq-sheet p {
+  max-width: 66ch;
+}
+
+/* Privacy */
+.privacy h1 {
+  max-width: none;
+  margin-bottom: clamp(32px, 4vw, 60px);
+}
+.privacy > h1 {
+  max-width: var(--wide);
+}
+.kept {
+  --cm: 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 36px clamp(32px, 5vw, 84px);
+  min-height: 340px;
+  padding: clamp(28px, 4vw, 60px);
+  background:
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 0) 0 0 / var(--cm) var(--cm),
+    linear-gradient(var(--mat-line) 1px, transparent 0) 0 0 / var(--cm) var(--cm),
+    var(--mat);
+}
+.kept-words {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 20px;
+}
+.kept h2 {
+  font-size: clamp(32px, 3.4vw, 50px);
+}
+.kept-more {
+  color: var(--on-mat-soft);
+  font-size: 16px;
+}
+.kept-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
+  gap: 26px 22px;
+}
+.kept-cards li {
+  display: grid;
+  align-content: end;
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+.kept-cards svg {
+  width: 100%;
+  height: auto;
+  margin-bottom: 9px;
+}
+.kept-cards b {
+  overflow: hidden;
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kept-cards small {
+  color: var(--on-mat-soft);
+  font-size: 14.5px;
+}
+.kept-rest {
+  align-self: center;
+}
+.privacy-words {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(40px, 5vw, 76px) clamp(32px, 6vw, 110px);
+  margin-top: clamp(28px, 3vw, 44px);
+  padding: clamp(30px, 5vw, 76px);
+  background: var(--panel);
+}
+.privacy-words p {
+  max-width: 62ch;
+  margin-top: 14px;
+}
+
+/* An address without a page */
+.lost {
+  --cm: 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 48px clamp(40px, 6vw, 110px);
+  min-height: calc(100svh - 190px);
+  padding: clamp(40px, 6vw, 90px) var(--gutter);
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 0) 0 0 / var(--cm) var(--cm),
+    linear-gradient(var(--mat-line) 1px, transparent 0) 0 0 / var(--cm) var(--cm),
+    var(--mat);
+}
+.lost h1 {
+  font-size: clamp(46px, 6.4vw, 96px);
+}
+.lost-words {
+  display: grid;
+  gap: 24px;
+}
+.lost-words > p {
+  max-width: 34ch;
+  font-size: 20px;
+  line-height: 1.45;
+}
+.lost-words .lost-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  max-width: none;
+  font-size: 17px;
+}
+.lost-card {
+  rotate: 7deg;
+  filter: drop-shadow(0 3px 5px rgb(8 30 24 / 0.4));
+}
+.lost-card svg {
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 860px) {
+  .faq-side,
+  .faq-sheet section,
+  .kept,
+  .privacy-words {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .faq-side h1 {
+    grid-row: auto;
+  }
+  .kept-cards {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+  .lost {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .lost-card {
+    order: -1;
+    max-width: 420px;
+    rotate: 4deg;
+  }
+}
+@media (max-width: 520px) {
+  .faq-sheet,
+  .kept,
+  .privacy-words {
+    margin-inline: calc(var(--gutter) * -1);
+    width: auto;
+  }
+  .faq > .faq-sheet {
+    grid-column: 1 / -1;
+    margin-inline: 0;
+  }
+}

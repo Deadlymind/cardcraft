@@ -1,0 +1,124 @@
+"use client";
+import { useSyncExternalStore } from "react";
+import { t } from "@/i18n";
+import { onStock, STOCKS } from "@/lib/card/papers";
+import { resizeDesign } from "@/lib/card/resize";
+import { mm } from "@/lib/card/sizes";
+import { templateDesign } from "@/lib/card/templates";
+import { EMPTY_DETAILS, type Design, type Details } from "@/lib/card/types";
+
+/** What a visitor has written on the card of the home page. All sections of the page show it. */
+export interface Visitor {
+  name: string;
+  title: string;
+  /** The id of a paper. */
+  paper: string;
+}
+
+const KEY = "cardcraft:home";
+const nobody: Visitor = { name: "", title: "", paper: "white" };
+let now: Visitor | null = null;
+const listeners = new Set<() => void>();
+
+function read(): Visitor {
+  if (now) return now;
+  now = nobody;
+  try {
+    const kept: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
+    if (kept && typeof kept === "object") {
+      const { name, title, paper } = kept as Partial<Record<keyof Visitor, unknown>>;
+      now = {
+        name: typeof name === "string" ? name.slice(0, 60) : "",
+        title: typeof title === "string" ? title.slice(0, 60) : "",
+        paper: STOCKS.some((stock) => stock.id === paper) ? String(paper) : "white",
+      };
+    }
+  } catch {
+    // Nothing is kept, and the card starts empty.
+  }
+  return now;
+}
+
+export function writeVisitor(change: Partial<Visitor>): void {
+  now = { ...read(), ...change };
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(now));
+  } catch {
+    // It still works until the page is left.
+  }
+  for (const listener of listeners) listener();
+}
+
+const listen = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+export function useVisitor(): Visitor {
+  return useSyncExternalStore(listen, read, () => nobody);
+}
+
+/** "Zoë Müller" becomes "zoemuller", for an address that can only be an example. */
+function slug(name: string): string {
+  return name.normalize("NFKD").toLowerCase().replaceAll("ß", "ss").replaceAll("æ", "ae").replaceAll("ø", "o").replaceAll("ł", "l").replaceAll("đ", "d").replace(/[^a-z0-9]/g, "").slice(0, 24);
+}
+
+/** The details of the visitor. What was not asked for is filled in with addresses that belong to nobody. */
+export function visitorDetails(visitor: Visitor): Details {
+  const host = `${slug(visitor.name) || "yourname"}.example`;
+  return {
+    ...EMPTY_DETAILS,
+    name: visitor.name.trim() || t("Your name"),
+    title: visitor.title.trim() || t("What you do"),
+    phone: "+1 (555) 010-0108",
+    email: `hello@${host}`,
+    website: host,
+  };
+}
+
+export const HOME_TEMPLATE = "engraved";
+
+/** The card of the visitor, in the size that is usual where the mat has centimetres. */
+export function visitorDesign(visitor: Visitor): Design {
+  const base = resizeDesign(templateDesign(HOME_TEMPLATE), mm(85), mm(55), "eu");
+  const stock = STOCKS.find((one) => one.id === visitor.paper) ?? STOCKS[0];
+  return { ...onStock(base, stock.color), details: visitorDetails(visitor) };
+}
+
+/** Where the card waits while the browser goes from the home page to the editor. */
+const HAND = "cardcraft:hand";
+export type Handed = Visitor & { at: number };
+
+export function handOver(visitor: Visitor): void {
+  try {
+    localStorage.setItem(HAND, JSON.stringify({ ...visitor, at: Date.now() } satisfies Handed));
+  } catch {
+    // The editor opens with a sample instead.
+  }
+}
+
+/** Takes the card out of the visitor's hand, once. */
+export function takeOver(): Visitor | null {
+  try {
+    const held: unknown = JSON.parse(localStorage.getItem(HAND) ?? "null");
+    localStorage.removeItem(HAND);
+    if (!held || typeof held !== "object") return null;
+    const { name, title, paper } = held as Partial<Record<keyof Visitor, unknown>>;
+    if (typeof name !== "string" || typeof title !== "string") return null;
+    return { name: name.slice(0, 60), title: title.slice(0, 60), paper: STOCKS.some((stock) => stock.id === paper) ? String(paper) : "white" };
+  } catch {
+    return null;
+  }
+}
+
+/** Forgets what was written on the card of the home page. */
+export function forgetVisitor(): void {
+  now = nobody;
+  try {
+    sessionStorage.removeItem(KEY);
+    localStorage.removeItem(HAND);
+  } catch {
+    // There was nothing to forget.
+  }
+  for (const listener of listeners) listener();
+}
