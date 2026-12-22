@@ -377,7 +377,7 @@ export function Mat({ children }: { children?: React.ReactNode }) {
   const hinted = hint ? elements.filter((el) => el.type === "text" && el.field === hint && isRendered(el, shown.details)) : [];
   const writer = writing ? elements.find((el) => el.id === writing) : undefined;
   const extent = chosen.length ? unionBounds(chosen.map((el) => extentOf(el, shown, measure))) : null;
-  const set = frame && camera ? { "--s": `${frame.s}px`, "--ox": `${frame.ox}px`, "--oy": `${frame.oy}px` } : {};
+  const set = (frame && camera ? { "--s": `${frame.s}px`, "--ox": `${frame.ox}px`, "--oy": `${frame.oy}px` } : {}) as CSSProperties;
   return (
     <div
       ref={place}
