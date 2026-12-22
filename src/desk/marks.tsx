@@ -106,7 +106,7 @@ export function Marks({ frame, room, live, over, chosen, hinted, writing }: { fr
   };
   const edges = { x1: ox - shown.bleed * s, y1: oy - shown.bleed * s, x2: ox + (shown.width + shown.bleed) * s, y2: oy + (shown.height + shown.bleed) * s };
   return (
-    <svg className="mat-marks" width={room.w} height={room.h} aria-hidden="true" translate="no" direction="ltr">
+    <svg className="mat-marks" width={room.w} height={room.h} aria-hidden="true" direction="ltr">
       {hinted.map((el) => (
         <path key={el.id} className="mat-hint" d={outline(boxOf(el, shown, measure))} />
       ))}
