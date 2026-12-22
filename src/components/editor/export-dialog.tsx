@@ -1,6 +1,6 @@
 "use client";
 
-import { plural, t } from "@/i18n";
+import { locale, plural, t } from "@/i18n";
 import { cardError } from "@/lib/card/presentation";
 
 import { useState } from "react";
@@ -53,7 +53,10 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [pdf, setPdf] = useState({ sides: "both" as Sides, bleed: true, marks: true });
   const [sheet, setSheet] = useState<SheetOptions>({ paper: "a4", backs: true, marks: true, gutter: false });
   const [png, setPng] = useState({ sides: "both" as Sides, dpi: 300, bleed: false });
-  const stem = fileStem(design.details.name || design.name);
+  const stem = fileStem(design.details.name || design.name, locale() === "en" ? "business-card" : t("Untitled card"));
+  const cardSuffix = fileStem(t("Card"));
+  const sheetSuffix = locale() === "en" ? "sheet" : fileStem(t("Print sheet"));
+  const sideSuffix = { front: fileStem(t("Front")), back: fileStem(t("Back")) };
 
   const run = async (id: string, job: () => Promise<void>) => {
     if (busy) return;
@@ -97,7 +100,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
           <TabsContent value="pdf" className="grid gap-4">
             <p className="text-sm text-muted-foreground">
-              A PDF at the exact physical size for a print shop: one page per side, live text with embedded fonts, vector shapes and QR codes.
+              Each side has its own page at the exact card size. The PDF includes embedded fonts, vector shapes and QR codes.
             </p>
             <Field label="Pages">
               <Segmented label="Pages" value={pdf.sides} onChange={(sides) => setPdf({ ...pdf, sides })} options={SIDE_OPTIONS} className="w-full" />
@@ -121,7 +124,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               onClick={() =>
                 run("pdf", async () => {
                   const result = await buildCardPdf(design, { sides: sideList(pdf.sides), bleed: pdf.bleed && hasBleed, marks: pdf.marks });
-                  downloadBlob(new Blob([result.bytes as BlobPart], { type: "application/pdf" }), `${stem}-card.pdf`);
+                  downloadBlob(new Blob([result.bytes as BlobPart], { type: "application/pdf" }), `${stem}-${cardSuffix}.pdf`);
                   toast.success("Print PDF downloaded");
                   warnMissing(result);
                 })
@@ -170,7 +173,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               onClick={() =>
                 run("sheet", async () => {
                   const result = await buildSheetPdf(design, { ...sheet, gutter: sheet.gutter && hasBleed });
-                  downloadBlob(new Blob([result.bytes as BlobPart], { type: "application/pdf" }), `${stem}-sheet-${sheet.paper}.pdf`);
+                  downloadBlob(new Blob([result.bytes as BlobPart], { type: "application/pdf" }), `${stem}-${sheetSuffix}-${sheet.paper}.pdf`);
                   toast.success(plural(result.layout.count, "Print sheet downloaded ({count} card per page)", "Print sheet downloaded ({count} cards per page)"));
                   warnMissing(result);
                 })
@@ -209,7 +212,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                   const sides = sideList(png.sides);
                   for (const side of sides) {
                     const blob = await renderPng(current, side, { dpi: png.dpi, bleed: png.bleed && hasBleed });
-                    downloadBlob(blob, `${stem}-${side}-${png.dpi}dpi.png`);
+                    downloadBlob(blob, `${stem}-${sideSuffix[side]}-${png.dpi}dpi.png`);
                     if (sides.length > 1) await new Promise((r) => setTimeout(r, 350));
                   }
                   toast.success(sides.length > 1 ? "Front and back PNG downloaded" : "PNG downloaded");

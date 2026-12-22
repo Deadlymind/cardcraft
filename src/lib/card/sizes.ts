@@ -19,7 +19,7 @@ export function toPt(value: number, unit: Unit): number {
 /** A length for display, for example "85 mm" or "3.5 in". */
 export function formatLength(points: number, unit: Unit, withUnit = true): string {
   const value = fromPt(points, unit);
-  const text = unit === "mm" ? String(+value.toFixed(1)) : String(+value.toFixed(3));
+  const text = unit === "mm" ? String(+value.toFixed(2)) : String(+value.toFixed(3));
   if (locale() !== "en") {
     return new Intl.NumberFormat(locale(), {
       ...(withUnit ? { style: "unit", unit: unit === "mm" ? "millimeter" : "inch" } : {}),
@@ -35,15 +35,14 @@ export interface SizePreset {
   /** Landscape trim size in points. */
   width: number;
   height: number;
-  note: string;
   unit: Unit;
 }
 
 export const SIZE_PRESETS: SizePreset[] = [
-  { id: "us", name: "US / Canada", width: inch(3.5), height: inch(2), note: "3.5 × 2 in", unit: "in" },
-  { id: "eu", name: "Europe", width: mm(85), height: mm(55), note: "85 × 55 mm", unit: "mm" },
-  { id: "iso", name: "ISO credit card", width: mm(85.6), height: mm(53.98), note: "85.6 × 53.98 mm", unit: "mm" },
-  { id: "square", name: "Square", width: inch(2.5), height: inch(2.5), note: "2.5 × 2.5 in", unit: "in" },
+  { id: "us", name: "US / Canada", width: inch(3.5), height: inch(2), unit: "in" },
+  { id: "eu", name: "Europe", width: mm(85), height: mm(55), unit: "mm" },
+  { id: "iso", name: "ISO credit card", width: mm(85.6), height: mm(53.98), unit: "mm" },
+  { id: "square", name: "Square", width: inch(2.5), height: inch(2.5), unit: "in" },
 ];
 
 export const CUSTOM_SIZE_LIMITS = { min: mm(25), max: mm(210) };

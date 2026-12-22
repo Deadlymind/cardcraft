@@ -83,7 +83,7 @@ export function NumberField({ label, value, onChange, min = -Infinity, max = Inf
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
-          className={cn("h-8 tabular-nums", suffix && "pr-8")}
+          className={cn("h-8 tabular-nums", suffix && (suffix.length > 2 ? "pr-12" : "pr-8"))}
         />
         {suffix && <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs text-muted-foreground">{suffix}</span>}
       </div>
@@ -102,7 +102,7 @@ export function LengthField({ unit, value, onChange, min, max, ...rest }: Omit<N
       max={max === undefined ? undefined : fromPt(max, unit)}
       step={unit === "mm" ? 0.5 : 0.01}
       digits={unit === "mm" ? 2 : 3}
-      suffix={unit}
+      suffix={t(unit)}
     />
   );
 }
@@ -133,7 +133,7 @@ export function ColorField({ label, value, onChange, allowNone, swatches, classN
           )}
           style={value ? { backgroundColor: hex } : undefined}
         >
-          <span className="sr-only">{t(`${label} colour picker`)}</span>
+          <span className="sr-only">{t(label === "Colour" ? "Colour picker" : label === "Swap the brand colour everywhere" ? "Brand colour picker" : `${label} colour picker`)}</span>
           <input type="color" value={hex} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
         </label>
         <Input

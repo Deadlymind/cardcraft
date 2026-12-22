@@ -185,3 +185,26 @@ html:not([lang="en"]) aside [data-slot="tabs-trigger"] {
 html:not([lang="en"]) aside [data-slot="tabs-list"] {
   align-items: stretch;
 }
+
+/* The thumb travels a fixed physical distance to the right. Keep that track
+   left-to-right while its label follows the active writing direction. */
+[data-slot="switch"] {
+  direction: ltr;
+}
+
+html[dir="rtl"] [data-slot="dialog-header"] {
+  padding-inline-start: 1.75rem;
+  text-align: start;
+}
+
+html:not([lang="en"]) [data-slot="select-trigger"] {
+  white-space: normal;
+  min-height: 2rem;
+  height: auto;
+}
+
+html:not([lang="en"]) [data-slot="select-value"] {
+  flex-wrap: wrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}

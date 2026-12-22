@@ -37,7 +37,7 @@ export function SiteHeader() {
               <SheetHeader>
                 <SheetTitle>Menu</SheetTitle>
               </SheetHeader>
-              <nav className="flex flex-col gap-1 px-4" aria-label="Mobile">
+              <nav className="flex flex-col gap-1 px-4" aria-label="Mobile menu">
                 {navLinks.map((l) => (
                   <SheetClose asChild key={l.href}>
                     <Link href={l.href} className="rounded-md px-3 py-2 text-sm hover:bg-muted">

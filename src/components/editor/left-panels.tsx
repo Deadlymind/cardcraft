@@ -127,7 +127,7 @@ export function DetailsPanel() {
                     onClick={() => {
                       const state = editor.get();
                       editor.add([newText(state.design, state.side, key === "name" ? "heading" : "body", key)]);
-                      if (!state.design.details[key]) toast.message(`Type a ${FIELD_LABELS[key].toLowerCase()} to see it on the card`);
+                      if (!state.design.details[key]) toast.message(tr(`Fill in “${FIELD_LABELS[key]}” to show it on the card`));
                     }}
                     className="rounded text-[11px] font-medium text-brand outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
@@ -379,7 +379,7 @@ export function CardPanel() {
             <SelectContent>
               {SIZE_PRESETS.map((p) => (
                 <SelectItem key={p.id} value={p.id}>
-                  {p.name} <span className="text-muted-foreground">{p.note}</span>
+                  {p.name} <span className="text-muted-foreground">{sizeLabel(p.width, p.height, p.unit)}</span>
                 </SelectItem>
               ))}
               <SelectItem value="custom">Custom size</SelectItem>
@@ -407,8 +407,8 @@ export function CardPanel() {
             value={prefs.unit}
             onChange={(unit) => setPrefs({ unit })}
             options={[
-              { value: "mm", label: "mm" },
-              { value: "in", label: "in" },
+              { value: "mm", label: tr("mm") },
+              { value: "in", label: tr("in") },
             ]}
           />
         </div>
@@ -570,7 +570,7 @@ export function DesignsPanel({ onOpen }: { onOpen: (design: Design) => void }) {
           size="sm"
           onClick={() => {
             const snapshot = displayDesign(editor.get().design);
-            downloadText(serializeDesign(snapshot), `${fileStem(snapshot.name, "card")}.cardcraft.json`, "application/json");
+            downloadText(serializeDesign(snapshot), `${fileStem(snapshot.name, tr("Card"))}.cardcraft.json`, "application/json");
             toast.success("Card file downloaded");
           }}
         >

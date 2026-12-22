@@ -90,12 +90,12 @@ export function buildVCard(details: Details, options: { compact?: boolean } = {}
 
 /** A safe file name stem made from the name on the card. */
 export function fileStem(text: string, fallback = "business-card"): string {
-  const stem = text
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase()
-    .slice(0, 60);
-  return stem || fallback;
+  // Keep letters and their marks together, including scripts with combining vowels.
+  // Remove path separators, control characters and punctuation before truncation.
+  const slug = (s: string) => s.normalize("NFC").toLowerCase()
+    .replace(/[^\p{Letter}\p{Number}\p{Mark}]+/gu, "-")
+    .replace(/^[\p{Mark}-]+|-+$/gu, "");
+  const source = slug(text) || slug(fallback) || "cardcraft";
+  const stem = Array.from(source).slice(0, 48).join("").replace(/-+$/, "");
+  return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(stem) ? `_${stem}` : stem;
 }

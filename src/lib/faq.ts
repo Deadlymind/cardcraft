@@ -17,11 +17,11 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Is the PDF really print-ready?",
-    a: "The PDF page is the exact physical size of the card, plus bleed if you include it, with one page per side. Text stays live text in embedded fonts, shapes, icons and QR codes are vectors, and the TrimBox and BleedBox are set so print software knows where to cut. Crop marks are optional. Colours are RGB; most online printers accept RGB files and convert them, but ask your printer if they need CMYK.",
+    a: "Each side gets its own PDF page at the finished card size, plus any bleed you select. Fonts are embedded where possible. Some text is saved as an image to preserve its appearance. Shapes, icons and QR codes stay sharp as vectors. TrimBox and BleedBox tell the printer where to cut and how far the artwork extends. Crop marks are optional. Most online printers accept RGB files and convert the colours. Check whether yours requires CMYK.",
   },
   {
     q: "Can I print the cards myself?",
-    a: "Yes. The print sheet export lays the card out as many times as fit on A4 or US Letter (ten for standard sizes) with cut marks, and puts the backs on a second page for double-sided printing. Print at 100% scale, not “fit to page”, on card stock, then cut along the marks.",
+    a: "Yes. Choose Print sheet to fit several cards on A4 or US Letter paper. The number depends on card size and the space between cards. For double-sided printing, include the backs on page two. Print on card stock at 100% scale with “Fit to page” turned off, then cut along the marks.",
   },
   {
     q: "What does the QR code contain, and where is it generated?",
@@ -33,7 +33,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Which fonts can I use?",
-    a: "Twelve open-source families are bundled, from clean sans serifs to serif, display, monospaced and handwritten styles, in several weights. They are embedded in the PDF, so the printed card matches the screen. Uploading your own font is not supported.",
+    a: "CardCraft includes 12 open-source font families in a range of styles and weights. The PDF embeds the fonts where possible and saves other text as an image. You can’t upload your own fonts.",
   },
   {
     q: "Where are my cards saved, and how do I move one to another device?",

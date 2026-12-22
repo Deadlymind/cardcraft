@@ -27,10 +27,10 @@ const features: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Contact, title: "Fill in once", body: "Type your details in a form and they flow into linked text on both sides, the QR code and the contact file." },
   { icon: Magnet, title: "A real canvas editor", body: "Drag, resize and rotate with snapping and alignment guides. Undo, redo, duplicate, lock and nudge with the arrow keys." },
   { icon: Type, title: "Twelve bundled fonts", body: "Sans, serif, display, mono and script families with size, weight, colour, letter spacing and alignment controls." },
-  { icon: QrCode, title: "QR code that saves you", body: "A vCard or link QR code generated on your device, with colour, size and error-correction controls." },
+  { icon: QrCode, title: "A QR code for your contact details", body: "A vCard or link QR code generated on your device, with colour, size and error-correction controls." },
   { icon: Ruler, title: "Print sizes and guides", body: "US, European, ISO and square cards or any custom size, with bleed and safe-margin guides in the editor." },
-  { icon: FileText, title: "Print-ready PDF", body: "Exact physical size, optional bleed and crop marks, front and back as two pages, live text in embedded fonts." },
-  { icon: Grid2x2, title: "Print sheets", body: "Ten cards on A4 or US Letter with cut marks, and the backs on a second page for double-sided printing." },
+  { icon: FileText, title: "Print-ready PDF", body: "The front and back print on separate pages at actual size. Add bleed and crop marks if your printer needs them." },
+  { icon: Grid2x2, title: "Print sheets", body: "Fit multiple cards on A4 or US Letter paper with cut marks. For double-sided printing, the backs go on a second page." },
   { icon: ImageIcon, title: "300 DPI images", body: "PNG front and back at 150, 300 or 600 DPI, with the resolution written into the file." },
   { icon: Palette, title: "Brand colour swap", body: "Recolour a whole template in one step. Tints and shades follow; neutrals stay put." },
   { icon: Layers, title: "Layers, shapes and images", body: "Add text, shapes, lines, icons, a logo or a photo, and set a colour, gradient or picture as the background." },
@@ -40,7 +40,7 @@ const features: { icon: LucideIcon; title: string; body: string }[] = [
 const steps = [
   { n: "1", title: "Pick a template", body: "Choose one of eight starting points, or strip one back and build your own layout." },
   { n: "2", title: "Make it yours", body: "Enter your details, swap the brand colour, add a logo and adjust anything on the canvas." },
-  { n: "3", title: "Export and print", body: "Download a print-ready PDF for a print shop, or a sheet of ten to print and cut yourself." },
+  { n: "3", title: "Export and print", body: "Download a PDF for the print shop or a sheet of cards to print and cut at home." },
 ];
 
 const jsonLd = {
@@ -86,8 +86,7 @@ export default function HomePage() {
             </p>
             <HeroTitle />
             <p className="mt-5 max-w-xl text-lg text-muted-foreground text-pretty">
-              Start from a template, edit the front and back on a canvas with bleed and safe-margin guides, add a QR code that saves your contact, and export a PDF at the exact
-              physical size. It all runs in your browser.
+              Pick a template and edit both sides in your browser. Use the guides to keep text clear of the edges, add a QR code for your contact details and download a PDF at the exact size you need.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" className="h-11 bg-brand px-5 text-base text-brand-foreground hover:bg-brand/90">
@@ -190,7 +189,7 @@ export default function HomePage() {
       <section className="border-b border-border/60 bg-muted/30">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
           <div>
-            <p className="text-sm font-medium text-brand">Print-ready means</p>
+            <p className="text-sm font-medium text-brand">Preparing for print</p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">The file your printer asks for</h2>
             <p className="mt-4 text-muted-foreground">
               A card is printed slightly larger than its final size and then cut down. CardCraft shows the three lines that matter while you design, and writes them into the PDF.
