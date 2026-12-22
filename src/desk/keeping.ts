@@ -2,6 +2,7 @@
 import { t } from "@/i18n";
 import { type Kept, Keeper } from "@/kit/keep";
 import { hasLinkedImages, inlineImages } from "@/lib/card/image";
+import { cardPocket, picturesOf } from "@/lib/card/pocket";
 import { cardShelf, deleteDesigns, getCurrentId, hearCards, listDesigns, readDesign, saveDesigns, setCurrentId } from "@/lib/card/storage";
 import { createDesign, TEMPLATES } from "@/lib/card/templates";
 import { uid, type Design, type Side } from "@/lib/card/types";
@@ -20,11 +21,16 @@ let keeper: Keeper<Design> | null = null;
 /** Goes on with a card: its changes are written from now on. `at` says when it was stored last. */
 function follow(design: Design, at: number | null, touched: boolean): void {
   keeper?.leave();
+  // The keeper takes a change in the first second for one of the page itself. Here every change comes from a person.
+  // So the card opens at the beginning of time, and the bar says "Saving…" from the first letter on.
+  let begun = false;
   const mine = new Keeper<Design>({
     name: design.id,
     version: 1,
     wait: 700,
+    now: () => (begun ? Date.now() : 0),
     shelf: cardShelf,
+    pocket: cardPocket,
     tell: ({ savedAt, pending, refused }) => {
       // Another card may lie there by now. The same one may have been left for another page and still gets its answer.
       if (theCard().id !== design.id) return;
@@ -35,13 +41,20 @@ function follow(design: Design, at: number | null, touched: boolean): void {
     },
   });
   keeper = mine;
+  let pictures = new Set(picturesOf(design));
   keepWith((now) => {
     mine.change(now);
     setCurrentId(now.id);
+    // A new picture is stored without a pause: it may be too large for the last moment of a page.
+    const next = new Set(picturesOf(now));
+    if ([...next].some((picture) => !pictures.has(picture))) void mine.write();
+    pictures = next;
   });
   put({ saved: { at, pending: false, refused: false }, touched });
   // What the keeper finds in the storage is the card that was just read. It only has to know that it may begin.
-  void mine.open();
+  void mine.open().finally(() => {
+    begun = true;
+  });
   void settlePictures();
 }
 

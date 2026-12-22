@@ -208,6 +208,9 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .bar-name input {
   font-size: 28px;
   line-height: 1.08;
 }
+html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(.desk-side, .preview-list) h3 {
+  font-family: var(--text) !important;
+}
 .desk-side h3 {
   display: flex;
   align-items: center;

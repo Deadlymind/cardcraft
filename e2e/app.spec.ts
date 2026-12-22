@@ -1,7 +1,7 @@
 // The way through the app: a card is opened, changed, taken back, exported and found again.
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { bar, card, downloaded, middle, openDesk, panel, props, rail, readPdf, state, store, stored, windowOf, words } from "./bench";
+import { bar, card, downloaded, middle, openDesk, panel, props, rail, readPdf, stacked, state, store, stored, windowOf, words } from "./bench";
 import { overflow, settle, shoot, sizes, watch } from "./site";
 
 const old = JSON.parse(readFileSync("e2e/old-cards.json", "utf8")) as { stored: { id: string }[]; file: object };
@@ -14,6 +14,7 @@ test("opens with a card, changes it, takes it back, exports it and finds it agai
   await shoot(page, "desk-first");
 
   await panel(page).getByLabel("Full name", { exact: true }).fill("Nora Field");
+  await expect(state(page)).toHaveText(/^Saving…$|^Saved in this browser$/);
   await expect(card(page)).toContainText("Nora Field");
   await bar(page, "Undo").click();
   await expect(card(page)).toContainText("Ida Marlow");
@@ -141,6 +142,7 @@ test.describe("on a phone", () => {
     await settle(page, 400);
     await shoot(page, "phone-export");
     expect(await overflow(page), "export").toEqual([]);
+    await stacked(page);
     const button = dialog.getByRole("button", { name: "Download PDF" });
     await expect(button).toBeInViewport({ ratio: 0.99 });
     const { bytes } = await downloaded(page, () => button.tap());

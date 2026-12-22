@@ -1,6 +1,6 @@
 // The tools of the editor, one after the other.
 import { expect, test } from "@playwright/test";
-import { bar, card, choice, downloaded, drag, dropped, message, middle, number, onCard, openDesk, panel, props, rail, readPdf, readPng, readZip, state, stored, torn, windowOf, words } from "./bench";
+import { bar, card, choice, downloaded, drag, dropped, message, middle, number, onCard, openDesk, panel, props, rail, readPdf, readPng, readZip, stacked, state, stored, torn, windowOf, words } from "./bench";
 import { png } from "./samples";
 import { covered, overflow, settle, shoot, watch } from "./site";
 
@@ -220,6 +220,18 @@ test("a team gets a card for each person, in one PDF, on sheets or in a ZIP", as
   expect(contacts[1].bytes.toString()).toContain("EMAIL;TYPE=INTERNET,WORK:tariq@press.example");
 });
 
+test("a large photo does not cost the last letters before a reload", async ({ page }) => {
+  await openDesk(page);
+  // Far more than the small copy of a closing page can hold.
+  await dropped(page, [png(900, 600, () => [Math.random() * 255, Math.random() * 255, Math.random() * 255, 255], "noise.png")]);
+  await expect(page.locator(".mat-card image")).toHaveCount(1);
+  await panel(page).getByLabel("Full name", { exact: true }).fill("Nora Field");
+  await page.reload();
+  await expect(card(page)).toContainText("Nora Field");
+  await expect(page.locator(".mat-card image")).toHaveCount(1);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("cardcraft:last:")))).toEqual([]);
+});
+
 test("pictures come from anywhere, and the wrong files are named", async ({ page }) => {
   await openDesk(page);
   await dropped(page, [png(120, 90, undefined, "stamp.png")]);
@@ -323,12 +335,13 @@ test("cards are made, doubled, deleted and brought back", async ({ page }) => {
   await expect(card(page)).toContainText("First Person");
 
   await bar(page, "My cards").click();
-  await cards.getByRole("button", { name: "Duplicate The first one" }).click();
+  // Some people click everything twice. That makes one copy, and deletes one card.
+  await cards.getByRole("button", { name: "Duplicate The first one" }).dblclick();
   await expect(page.getByLabel("Card name")).toHaveValue("The first one copy");
   await expect.poll(async () => (await stored(page)).length).toBe(2);
   await bar(page, "My cards").click();
   await expect(cards.getByRole("listitem")).toHaveCount(2);
-  await cards.getByRole("button", { name: "Delete The first one copy" }).click();
+  await cards.getByRole("button", { name: "Delete The first one copy" }).dblclick();
   await expect(cards.getByRole("listitem")).toHaveCount(1);
   expect(await stored(page)).toHaveLength(1);
   await page.locator(".k-toasts").getByRole("button", { name: "Undo" }).first().click();
@@ -449,6 +462,8 @@ test("small phones have room for long languages", async ({ page }) => {
   for (const lang of ["de", "uk", "ar"]) {
     await openDesk(page, `/editor/?lang=${lang}`);
     await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+    // The name of the app does not run into the buttons beside it.
+    expect(await page.locator(".brand").evaluate((brand) => brand.scrollWidth - brand.clientWidth), lang).toBeLessThanOrEqual(0);
     const tabs = page.locator(".rail button:visible");
     const count = await tabs.count();
     expect(count).toBe(6);
@@ -464,6 +479,7 @@ test("small phones have room for long languages", async ({ page }) => {
     expect(await overflow(page), `${lang}, export`).toEqual([]);
     expect(await torn(page, ".export button, .export label"), `${lang}, export`).toEqual([]);
     await expect(page.locator(".export .btn")).toBeInViewport({ ratio: 0.99 });
+    await stacked(page);
     await shoot(page, `export-320-${lang}`);
     await page.keyboard.press("Escape");
   }

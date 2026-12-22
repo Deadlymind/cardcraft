@@ -322,7 +322,7 @@
 .mat-sides button {
   display: grid;
   justify-items: center;
-  gap: 5px;
+  gap: 8px;
   min-width: 48px;
   color: var(--on-mat-soft);
   font: 600 14px/1.2 var(--text);
@@ -473,8 +473,12 @@
     gap: 12px;
   }
   .mat-sides button {
-    gap: 3px;
+    gap: 6px;
     font-size: 13px;
+  }
+  .mat-sides button[aria-pressed="true"] svg {
+    outline-width: 2px;
+    outline-offset: 2px;
   }
   .mat-sides button > span:first-child {
     height: 32px;

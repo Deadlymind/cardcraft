@@ -96,23 +96,6 @@
 .tool:hover {
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
-@media (max-width: 345px) {
-  .top.top.top {
-    gap: 4px;
-    padding-inline: 10px;
-  }
-  .brand {
-    gap: 7px;
-    font-size: 19px;
-  }
-  .brand img {
-    width: 28px;
-    height: 28px;
-  }
-  .top-tools {
-    gap: 0;
-  }
-}
 .top .ld-lang {
   height: 44px;
   min-width: 44px;
@@ -218,6 +201,20 @@
   .top .ld-lang {
     width: 40px;
     min-width: 40px;
+  }
+}
+@media (max-width: 345px) {
+  .top.top.top {
+    gap: 4px;
+    padding-inline: 10px 6px;
+  }
+  .brand {
+    gap: 7px;
+    font-size: 19px;
+  }
+  .brand img {
+    width: 28px;
+    height: 28px;
   }
 }
 @media print {

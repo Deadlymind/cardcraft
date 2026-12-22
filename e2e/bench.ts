@@ -45,6 +45,12 @@ export async function drag(page: Page, from: Point, to: Point, before?: () => Pr
   await page.mouse.up();
 }
 
+/** On a phone the settings of the export stand below the picture of the pages, not on it. */
+export async function stacked(page: Page): Promise<void> {
+  const [view, settings] = await Promise.all([".export-view", ".export-set"].map((place) => page.locator(place).boundingBox()));
+  expect(settings!.y).toBeGreaterThanOrEqual(view!.y + view!.height);
+}
+
 /** Words that end in the next line, letter by letter, in any of these places. */
 export const torn = (page: Page, places: string): Promise<string[]> =>
   page.evaluate((selector) => {

@@ -74,6 +74,22 @@ test("every mistake on the proof can be put right", async ({ page }) => {
   await expect(proof.locator(".chip")).toHaveCount(5);
 });
 
+test("an address without a page says so and shows the way", async ({ page }) => {
+  const answer = await page.goto("/cards/nobody/");
+  expect(answer?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
+  // The card on the page carries the address that was asked for.
+  await expect(page.locator(".lost-card")).toContainText("/cards/nobody");
+  await settle(page, 300);
+  await shoot(page, "lost");
+  await page.setViewportSize(sizes.phone);
+  await settle(page, 200);
+  await shoot(page, "phone-lost");
+  expect(await overflow(page)).toEqual([]);
+  await page.getByRole("link", { name: "Back to the start page" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This card needs your name");
+});
+
 test("the smallest phones have room for long languages", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const lang of ["de", "uk", "ar"]) {

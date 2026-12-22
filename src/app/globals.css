@@ -159,6 +159,7 @@ h3 {
 }
 /* Letters that join must not be moved, and marks above and below need room. */
 html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(h1, h2, h3) {
+  font-family: var(--head) !important;
   letter-spacing: 0;
   line-height: 1.3;
 }

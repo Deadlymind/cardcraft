@@ -67,11 +67,14 @@
   .sc-text {
     display: grid;
     align-content: center;
-    width: 898px;
-    height: 352px;
-    font: 500 var(--large, 104px) / 1.02 var(--head);
+    width: 850px;
+    height: 392px;
+    margin-block: -15px;
+    font: 500 72px/1.02 var(--head);
     letter-spacing: -0.012em;
     text-wrap: balance;
+    overflow-wrap: normal;
+    hyphens: manual;
   }
   .sc-name {
     display: flex;
@@ -84,28 +87,6 @@
     width: 58px;
     height: 58px;
     border-radius: 11px;
-  }
-  /* As large as the words of each language allow. */
-  :is([lang="fr"], [lang="tr"], [lang="es"], [lang="it"], [lang="pt"], [lang="pl"], [lang="id"]) .sc {
-    --large: 96px;
-  }
-  :is([lang="ru"], [lang="uk"], [lang="vi"]) .sc {
-    --large: 88px;
-  }
-  :is([lang="de"], [lang="nl"]) .sc {
-    --large: 84px;
-  }
-  :is([lang="hi"], [lang="bn"]) .sc {
-    --large: 76px;
-  }
-  :is([lang="ar"], [lang="ur"]) .sc {
-    --large: 88px;
-  }
-  :is([lang="ja"], [lang="ko"]) .sc {
-    --large: 92px;
-  }
-  [lang="zh"] .sc {
-    --large: 120px;
   }
   :is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .sc-text {
     line-height: 1.38;
@@ -155,7 +136,21 @@
   <div class="sc-card">
     <div class="sc-text" data-fit>{{text}}</div>
     <div class="sc-name">
-      <img src="/icon.svg" alt="" />
+      <!-- Once it is there, the words become as large as those of each language allow. -->
+      <img
+        src="/icon.svg"
+        alt=""
+        onload="
+          const words = document.querySelector('.sc-text');
+          const fit = () => {
+            for (let size = 118; size > 54; size -= 2) {
+              words.style.fontSize = size + 'px';
+              if (words.scrollHeight <= words.clientHeight && words.scrollWidth <= words.clientWidth) break;
+            }
+          };
+          for (const later of [0, 100, 200, 300]) setTimeout(fit, later);
+        "
+      />
       {{name}}
     </div>
   </div>

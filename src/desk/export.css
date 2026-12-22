@@ -67,8 +67,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
   gap: 28px;
-  flex: 1;
-  min-height: 0;
+  /* As high as what stands in it, or the settings would slide over the preview on a phone. */
+  flex: 1 0 auto;
 }
 .export-view {
   --cell: 26px;

@@ -1,7 +1,8 @@
 import { t } from "@/i18n";
 import type { Kept, Shelf } from "@/kit/keep";
 import { normalizeDesign } from "./ops";
-import { uid, type Design } from "./types";
+import { cardPocket, lastCopy, leftBehind } from "./pocket";
+import type { Design } from "./types";
 
 /**
  * Saved cards live in IndexedDB in this browser only, one record for each card, the same way since the first
@@ -69,8 +70,33 @@ async function ask<T>(question: (store: IDBObjectStore) => IDBRequest<T>): Promi
   });
 }
 
+async function lookUp(id: string): Promise<Design | null> {
+  const raw = await ask<unknown>((store) => store.get(id) as IDBRequest<unknown>).catch(() => memory.get(id));
+  return normalizeDesign(raw, true);
+}
+
+/** What a page changed while it closed is stored now, before any card is read. */
+async function collect(): Promise<void> {
+  for (const id of leftBehind()) {
+    const stored = await lookUp(id);
+    const copy = lastCopy(id, stored);
+    const design = copy && normalizeDesign({ ...copy.value, updatedAt: copy.at }, true);
+    if (copy && design && design.updatedAt !== stored?.updatedAt) {
+      // Another tab may have stored its own changes since. Neither version is lost.
+      const card = copy.beside || (stored && stored.updatedAt > copy.at) ? second(design) : design;
+      try {
+        if (card === design || !(await lookUp(card.id))) await saveDesigns([card]);
+      } catch {
+        continue;
+      }
+    }
+    cardPocket.remove(id, copy?.at);
+  }
+}
+
 /** All saved cards, the latest first. */
 export async function listDesigns(): Promise<Design[]> {
+  await collect();
   const raw = await ask<unknown[]>((store) => store.getAll() as IDBRequest<unknown[]>).catch(() => [...memory.values()]);
   return raw
     .map((one) => normalizeDesign(one, true))
@@ -79,8 +105,8 @@ export async function listDesigns(): Promise<Design[]> {
 }
 
 export async function readDesign(id: string): Promise<Design | null> {
-  const raw = await ask<unknown>((store) => store.get(id) as IDBRequest<unknown>).catch(() => memory.get(id));
-  return normalizeDesign(raw, true);
+  await collect();
+  return lookUp(id);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -125,7 +151,10 @@ export async function saveDesigns(designs: readonly Design[]): Promise<void> {
 }
 
 export async function deleteDesigns(ids: readonly string[]): Promise<void> {
-  for (const id of ids) memory.delete(id);
+  for (const id of ids) {
+    memory.delete(id);
+    cardPocket.remove(id);
+  }
   await change((store, commit) => {
     for (const id of ids) store.delete(id);
     commit();
@@ -134,8 +163,8 @@ export async function deleteDesigns(ids: readonly string[]): Promise<void> {
 }
 
 const ASIDE = "~other";
-/** The version of another tab becomes a card of its own. */
-const second = (design: Design): Design => ({ ...design, id: uid("d"), name: t("{name} (other tab)", { name: design.name }).slice(0, 80), sampleName: undefined, sampleCopy: undefined });
+/** The version of another tab becomes a card of its own, and the same version only one. */
+const second = (design: Design): Design => ({ ...design, id: `${design.id.slice(0, 40)}-${design.updatedAt.toString(36)}`, name: t("{name} (other tab)", { name: design.name }).slice(0, 80), sampleName: undefined, sampleCopy: undefined });
 const stamped = (kept: Kept<Design>): Design => ({ ...kept.value, updatedAt: kept.at });
 
 /** Lets the keeper of the kit write cards into this storage. Its key is the id of the card. */
