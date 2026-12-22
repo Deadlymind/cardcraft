@@ -86,10 +86,12 @@ test("needs nothing but the keyboard", async ({ page }) => {
 test("a reload right after typing loses nothing", async ({ page }) => {
   await openDesk(page);
   await panel(page).getByLabel("Full name", { exact: true }).fill("Nora Field");
-  await panel(page).getByLabel("Phone", { exact: true }).pressSequentially("+1 (555) 010-0199");
+  const phone = panel(page).getByLabel("Phone", { exact: true });
+  await phone.clear();
+  await phone.pressSequentially("+1 (555) 010-0199");
   await page.reload();
   await expect(card(page)).toContainText("Nora Field");
-  await expect(panel(page).getByLabel("Phone", { exact: true })).toHaveValue(/010-0199$/);
+  await expect(phone).toHaveValue("+1 (555) 010-0199");
   await expect(state(page)).toHaveText("Saved in this browser");
 });
 

@@ -90,6 +90,18 @@ test("an address without a page says so and shows the way", async ({ page }) => 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This card needs your name");
 });
 
+test("less motion means none: a change is there at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await settle(page, 200);
+  // A very short transition on everything would still show the old value until the next frame.
+  const wide = await page.locator(".brand").evaluate((brand: HTMLElement) => {
+    brand.style.paddingLeft = "40px";
+    return getComputedStyle(brand).paddingLeft;
+  });
+  expect(wide).toBe("40px");
+});
+
 test("the smallest phones have room for long languages", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const lang of ["de", "uk", "ar"]) {

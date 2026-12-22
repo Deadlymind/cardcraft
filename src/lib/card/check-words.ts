@@ -1,11 +1,13 @@
 import { listOf, locale, t } from "@/i18n";
-import type { Finding, FixKind } from "./check";
+import { type Finding, type FixKind, LEAST } from "./check";
 import { elementName } from "./ops";
-import { formatLength, type Unit } from "./sizes";
+import { formatLength, mm, type Unit } from "./sizes";
 import { resolveText } from "./text";
 import { FIELD_LABELS, type CardElement, type Design } from "./types";
 
 const number = (value: number, digits: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: digits, numberingSystem: "latn" }).format(value);
+
+const usualBleed = (unit: Unit) => (unit === "mm" ? formatLength(mm(3), unit) : "1/8 in");
 
 /** "“Mira Okafor”" for a text, "Ellipse" for a shape. */
 export function shortName(el: CardElement | undefined, design: Design): string {
@@ -24,7 +26,7 @@ export function findingText(finding: Finding, design: Design, unit: Unit): strin
   const value = finding.value ?? 0;
   switch (finding.kind) {
     case "bleed":
-      return value < 0.01 ? t("The card has no bleed. A cut that is slightly off leaves a white line.") : t("The bleed is only {length}. Most printers ask for 3 mm.", { length: formatLength(value, unit) });
+      return value < 0.01 ? t("The card has no bleed. A cut that is slightly off leaves a white line.") : t("The bleed is only {length}. Most printers ask for {usual}.", { length: formatLength(value, unit), usual: usualBleed(unit) });
     case "cut":
       return t("{name} is cut off at the edge.", { name });
     case "safe":
@@ -34,19 +36,19 @@ export function findingText(finding: Finding, design: Design, unit: Unit): strin
     case "overlap":
       return t("{name} runs into {other}.", { name, other: second });
     case "small":
-      return t("{name} is set in {size} pt. Letters under 5 pt fill in with ink.", { name, size: number(value, 1) });
+      return t("{name} is set in {size} pt. Letters under {least} pt fill in with ink.", { name, size: number(value, 1), least: number(LEAST.text, 1) });
     case "contrast":
       return t("{name} is hard to read here. Its contrast is {ratio} to 1.", { name, ratio: number(value, 1) });
     case "dpi":
-      return t("{name} has {dpi} DPI at this size. Print needs 250.", { name, dpi: number(Math.floor(value), 0) });
+      return t("{name} has {dpi} DPI at this size. Print needs {least}.", { name, dpi: number(Math.floor(value), 0), least: number(LEAST.dpi, 0) });
     case "edge":
       return t("{name} stops at the cutting line. It should run out into the bleed.", { name });
     case "thin":
-      return t("{name} is {size} pt thin. Lines under 0.25 pt may break up.", { name, size: number(value, 2) });
+      return t("{name} is {size} pt thin. Lines under {least} pt may break up.", { name, size: number(value, 2), least: number(LEAST.line, 2) });
     case "qr-empty":
       return t("The QR code has nothing to say yet.");
     case "qr-size":
-      return t("The squares of the QR code are only {size} mm wide. Phones need 0.25 mm.", { size: number(Math.floor(value * 100) / 100, 2) });
+      return t("The squares of the QR code are only {size} mm wide. Phones need {least} mm.", { size: number(Math.floor(value * 100) / 100, 2), least: number(LEAST.module, 2) });
     case "qr-colour":
       return t("Phones read a QR code best when it is dark on a light ground.");
     case "qr-quiet":
@@ -60,7 +62,7 @@ export function findingText(finding: Finding, design: Design, unit: Unit): strin
 export function fixText(kind: FixKind, unit: Unit): string {
   switch (kind) {
     case "bleed":
-      return t("Add {length} bleed", { length: unit === "mm" ? "3 mm" : "1/8 in" });
+      return t("Add {length} bleed", { length: usualBleed(unit) });
     case "inside":
       return t("Move it inside");
     case "front":

@@ -153,6 +153,10 @@
 }
 
 /* An address without a page */
+/* The mat goes down to the foot of the page. */
+main:has(> .lost) {
+  display: grid;
+}
 .lost {
   --cm: 48px;
   display: grid;
