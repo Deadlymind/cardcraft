@@ -8,6 +8,10 @@ let rules: Intl.PluralRules | undefined;
 export function locale(): string {
   return language;
 }
+/** For dates and lists. The English of this site is British. */
+export const region = (): string => (language === "en" ? "en-GB" : language);
+/** "Phone, Email and Website" */
+export const listOf = (words: readonly string[]): string => new Intl.ListFormat(region(), { type: "conjunction" }).format(words);
 export function rtl(): boolean {
   return language === "ar" || language === "ur";
 }

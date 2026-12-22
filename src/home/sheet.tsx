@@ -107,7 +107,7 @@ export function Sheet() {
             </span>
           </label>
         </div>
-        <button type="button" className="btn" onClick={download} aria-busy={busy}>
+        <button type="button" className="btn" onClick={(event) => event.detail < 2 && void download()} aria-busy={busy}>
           {busy ? "Making the PDF…" : "Download this sheet"}
         </button>
         <p className="sheet-note">The PDF has a second page with the backs in mirrored order. Print on both sides and turn the paper like the page of a book.</p>

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { forgetVisitor } from "@/home/visitor";
-import { locale, t } from "@/i18n";
+import { region, t } from "@/i18n";
 import { toast } from "@/kit";
 import { CardSvg } from "@/lib/card/card-svg";
 import { displayDesign } from "@/lib/card/presentation";
@@ -79,7 +79,7 @@ function Drawer() {
     await look();
   };
 
-  const when = new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long", year: "numeric" });
+  const when = new Intl.DateTimeFormat(region(), { day: "numeric", month: "long", year: "numeric" });
   return (
     <section className="kept mat" aria-labelledby="kept-title">
       <div className="kept-words">

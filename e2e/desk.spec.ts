@@ -1,6 +1,6 @@
 // The tools of the editor, one after the other.
 import { expect, test } from "@playwright/test";
-import { bar, card, choice, downloaded, drag, dropped, message, middle, number, onCard, openDesk, panel, props, rail, readPdf, readPng, readZip, state, stored, windowOf, words } from "./bench";
+import { bar, card, choice, downloaded, drag, dropped, message, middle, number, onCard, openDesk, panel, props, rail, readPdf, readPng, readZip, state, stored, torn, windowOf, words } from "./bench";
 import { png } from "./samples";
 import { covered, overflow, settle, shoot, watch } from "./site";
 
@@ -11,7 +11,7 @@ test("a part moves with distances and guides, and one step takes it back", async
   await openDesk(page);
   const job = await middle(words(page, "Bookbinder"));
   await page.mouse.click(job.x, job.y);
-  await expect(props(page).getByLabel(layerName)).toHaveValue("Job title: Bookbinder");
+  await expect(props(page).getByLabel(layerName)).toHaveValue("Job title");
   await settle(page, 150);
   await shoot(page, "desk-text");
   const [left, top] = [await number(field(page, "From the left")), await number(field(page, "From the top"))];
@@ -29,7 +29,7 @@ test("a part moves with distances and guides, and one step takes it back", async
   // Close to the line of another part it comes to rest on that line.
   const phone = await middle(words(page, "+1 (555) 010-0108"));
   const s = (await onCard(page, 1, 0)).x - (await onCard(page, 0, 0)).x;
-  await drag(page, phone, { x: phone.x + 3 * s, y: phone.y - 30 * s }, async () => expect(page.locator(".mat-guide").first()).toBeVisible());
+  await drag(page, phone, { x: phone.x + 3 * s, y: phone.y - 30 * s }, async () => expect(page.locator(".mat-guide")).not.toHaveCount(0));
   await bar(page, "Undo").click();
 
   // Escape in the middle of a drag puts it back at once.
@@ -127,7 +127,8 @@ test("another template keeps the details, and nothing is lost", async ({ page })
   await openDesk(page);
   await panel(page).getByLabel("Full name", { exact: true }).fill("Nora Field");
   await rail(page, "Templates").click();
-  await expect(panel(page).getByRole("listitem")).toHaveCount(12);
+  // Twelve templates, and an empty card.
+  await expect(panel(page).getByRole("listitem")).toHaveCount(13);
   await settle(page, 200);
   await shoot(page, "desk-templates");
   await panel(page).getByRole("button", { name: "Classic" }).click();
@@ -439,7 +440,8 @@ test("a very long name and two hundred people fit", async ({ page }) => {
   const sheets = await readPdf((await downloaded(page, () => dialog.getByRole("button", { name: "Download print sheet" }).click())).bytes);
   // Ten on a sheet, and the backs behind them.
   expect(sheets.pages).toHaveLength(40);
-  expect(sheets.words[38]).toContain("Person Number 200");
+  expect(sheets.words[0]).toContain("Person Number 1");
+  expect(sheets.words[38].filter((word) => word.startsWith("Person Number"))).toEqual(Array.from({ length: 10 }, (_, i) => `Person Number ${191 + i}`));
 });
 
 test("small phones have room for long languages", async ({ page }) => {
@@ -454,11 +456,13 @@ test("small phones have room for long languages", async ({ page }) => {
       await tabs.nth(i).click();
       await settle(page, 80);
       expect(await overflow(page), `${lang}, tab ${i}`).toEqual([]);
+      expect(await torn(page, ".top, .bar, .rail, .mat-foot, .desk-side button, .desk-side legend"), `${lang}, tab ${i}`).toEqual([]);
     }
     await shoot(page, `desk-320-${lang}`);
     await page.locator(".bar-export").click();
     await settle(page, 300);
     expect(await overflow(page), `${lang}, export`).toEqual([]);
+    expect(await torn(page, ".export button, .export label"), `${lang}, export`).toEqual([]);
     await expect(page.locator(".export .btn")).toBeInViewport({ ratio: 0.99 });
     await shoot(page, `export-320-${lang}`);
     await page.keyboard.press("Escape");

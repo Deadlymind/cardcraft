@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { edited } from "@/kit";
-import { amend, back, begin, change, forward, type Timeline } from "@/kit/history";
+import { back, begin, change, forward, type Timeline } from "@/kit/history";
 import { addElements, cloneElements, patchElements, removeElements } from "@/lib/card/ops";
 import { cardOf } from "@/lib/card/team";
 import { templateDesign } from "@/lib/card/templates";
@@ -141,12 +141,6 @@ function travel(line: Timeline<Design>): void {
 export const undo = (): void => travel(back(state.line));
 export const redo = (): void => travel(forward(state.line));
 
-/** Puts something in the place of the card without a step to undo, for example a picture that has arrived. */
-export function replaceQuietly(how: (design: Design) => Design): void {
-  const line = amend(state.line, how(state.line.now));
-  if (line !== state.line) put({ line });
-}
-
 /** A drag is one step from its beginning to its end, however long it takes. */
 let held: DeskState | null = null;
 export function grab(): void {
@@ -174,7 +168,6 @@ export function letGo(): void {
   held = null;
   put({ line, touched });
 }
-export const holding = (): boolean => held !== null;
 
 /** Lays another card on the mat, with nothing to undo. */
 export function lay(design: Design, more: Partial<DeskState> = {}): void {

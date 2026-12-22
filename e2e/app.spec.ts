@@ -54,7 +54,7 @@ test("needs nothing but the keyboard", async ({ page }) => {
   // N goes from part to part. The corner comes first, then the name.
   await page.keyboard.press("n");
   await page.keyboard.press("n");
-  await expect(props(page).getByLabel("Name of this layer")).toHaveValue("Name: Ida Marlow");
+  await expect(props(page).getByLabel("Name of this layer")).toHaveValue("Name");
   const left = props(page).getByLabel("From the left", { exact: true });
   const before = Number(await left.inputValue());
   await page.keyboard.press("Shift+ArrowRight");
@@ -80,6 +80,16 @@ test("needs nothing but the keyboard", async ({ page }) => {
   expect((await readPdf(bytes)).words[0]).toContain("June Atwater");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+test("a reload right after typing loses nothing", async ({ page }) => {
+  await openDesk(page);
+  await panel(page).getByLabel("Full name", { exact: true }).fill("Nora Field");
+  await panel(page).getByLabel("Phone", { exact: true }).pressSequentially("+1 (555) 010-0199");
+  await page.reload();
+  await expect(card(page)).toContainText("Nora Field");
+  await expect(panel(page).getByLabel("Phone", { exact: true })).toHaveValue(/010-0199$/);
+  await expect(state(page)).toHaveText("Saved in this browser");
 });
 
 test.describe("on a phone", () => {
@@ -112,7 +122,7 @@ test.describe("on a phone", () => {
     // One tap chooses a part, two write on it.
     const name = await middle(words(page, "Nora Field"));
     await page.touchscreen.tap(name.x, name.y);
-    await expect(props(page).getByLabel("Name of this layer")).toHaveValue("Name: Nora Field");
+    await expect(props(page).getByLabel("Name of this layer")).toHaveValue("Name");
     await settle(page, 200);
     await shoot(page, "phone-part");
     await page.touchscreen.tap(name.x, name.y);

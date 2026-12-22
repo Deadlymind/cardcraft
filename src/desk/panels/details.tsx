@@ -1,6 +1,6 @@
 "use client";
 import { Contact, Plus } from "lucide-react";
-import { locale, t } from "@/i18n";
+import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { newText } from "@/lib/card/factory";
 import { setDetail } from "@/lib/card/ops";
@@ -8,6 +8,7 @@ import { personName, writeDetail } from "@/lib/card/team";
 import { FIELD_KEYS, FIELD_LABELS, type Design, type FieldKey, type SideKey } from "@/lib/card/types";
 import { TextField } from "@/ui/field";
 import { addNew, edit, put, thePerson, undo, useDesk } from "../store";
+import { fieldNames } from "../team";
 import { useView } from "../view";
 
 const labels: Record<FieldKey, string> = { ...FIELD_LABELS, name: "Full name", company: "Company or studio" };
@@ -50,7 +51,7 @@ export function DetailsPanel({ onFile }: { onFile: () => void }) {
   const own = design.team?.people.find(({ id }) => id === person);
   const columns = own ? design.team!.columns : [];
   const sample = (shown.sampleFields ?? []).filter((key) => shown.details[key].trim());
-  const list = new Intl.ListFormat(locale(), { type: "conjunction" }).format(sample.map((key) => t(FIELD_LABELS[key])));
+  const list = fieldNames(sample);
   return (
     <>
       <h2>{own ? t("Details of {name}", { name: personName(own) || t("nobody yet") }) : t("Your details")}</h2>

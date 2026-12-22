@@ -24,7 +24,6 @@
   --edge: #74867e;
   --copper: #9c4d1b;
   --fill: #a8551f;
-  --fill-hover: #8c4416;
   --on-fill: #ffffff;
   --good: #1d6a4a;
   --bad: #a92a1a;
@@ -58,7 +57,6 @@
   --edge: #7a9b8f;
   --copper: #f0955c;
   --fill: #f0955c;
-  --fill-hover: #ffb286;
   --on-fill: #14231f;
   --good: #8fd3b0;
   --bad: #ffa08d;
@@ -228,6 +226,11 @@ p {
 }
 [dir="rtl"] .btn {
   background: linear-gradient(to bottom right, var(--foil) 0 calc(var(--corner) * 0.7071), transparent 0) var(--card);
+}
+/* The sheet of the languages lets words break anywhere, and a button could get as narrow as one letter. */
+:root :is(button, label, .btn) {
+  overflow-wrap: break-word;
+  hyphens: manual;
 }
 .btn:hover:not(:disabled) {
   --corner: 22px;

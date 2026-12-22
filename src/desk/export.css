@@ -299,8 +299,13 @@
     flex-basis: 100%;
     font-size: 13.5px;
   }
+  /* Beside each other where both fit, else below each other. */
   .export footer .btn {
-    flex: 1;
+    flex: 1 1 auto;
     padding-inline: 14px;
+  }
+  .export footer .plain {
+    flex: 0 1 auto;
+    min-height: 50px;
   }
 }

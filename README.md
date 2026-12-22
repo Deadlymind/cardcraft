@@ -1,205 +1,55 @@
+![The CardCraft editor: a business card on a cutting mat with rulers, its details on the left and its paper, colours and size on the right](.github/screenshot.jpg)
+
 # CardCraft
 
-**Live site: [cardcraft.deadlymind.com](https://cardcraft.deadlymind.com)**
+**[cardcraft.deadlymind.com](https://cardcraft.deadlymind.com)**
 
-A free business card designer with print-ready export that runs entirely in the browser. There is no backend, database, authentication, analytics or paid API: cards are designed, saved and exported on the user's device, and nothing they type or upload leaves it.
+Business cards, from the first word to the file a printer accepts. Write your details once and they stand on both sides, in the QR code and in the contact file. CardCraft finds what a print shop would ring you about, and makes a card for everybody in a team. It runs in the browser, and nothing you type or open is uploaded.
 
-## Features
+It is one of the free [Loadout](https://deadlymind.com/en/loadout) apps.
 
-- **Eight original templates**, each with a front and a back: minimal, bold, classic, creative, corporate, dark, photo and vertical. The people and companies on them are made up.
-- **Fill in once**: a details form (name, job title, company, phone, email, website, address, social handles, tagline) feeds linked text on both sides, the QR code and the contact file. A linked line disappears when its field is empty, and any line can be unlinked and typed freely.
-- **Canvas editor**: select, drag, resize and rotate, with snapping to the card, the safe margin and other elements, and alignment guides while you drag. Marquee and shift-click selection, align buttons, duplicate, copy and paste, arrow-key nudging for one element or a group, and undo and redo.
-- **Text**: 12 bundled font families (27 styles), size, weight, colour, letter spacing, line height, alignment and upper case. Double-click a line to edit it in place.
-- **Shapes, lines and icons**: boxes with rounded corners, ellipses, lines, fills and outlines, and 18 line icons for contact rows.
-- **Logo or photo**: PNG, JPEG, WebP, GIF, AVIF or SVG, read by the browser and stored inside the design. Fill or fit, rounded corners, and a readout of the effective print resolution.
-- **Backgrounds**: a colour, a linear or radial gradient, or an image with an optional colour overlay, per side.
-- **Layers**: a list per side with reorder, hide and lock, labelled by what each layer contains.
-- **Card sizes**: US and Canada 3.5 × 2 in, Europe 85 × 55 mm, ISO credit card 85.6 × 53.98 mm, square 2.5 × 2.5 in, or a custom size, each horizontal or vertical, in millimetres or inches.
-- **Print guides**: bleed, trim and safe-margin guides on the canvas, with adjustable bleed and margin.
-- **QR code**: generated locally from the details as a vCard (or as a plain link), as crisp vectors, with colour, background, quiet zone, error correction and size controls, and a warning when the code is too small to scan reliably.
-- **Brand colour quick-swap**: pick a new brand colour and both sides are recoloured in one step. Tints and shades of the old colour follow; neutrals stay as they are.
-- **Export**:
-  - **Print-ready PDF** at the exact physical size, with optional bleed and crop marks, the front and back as two pages, real text with embedded fonts, vector shapes, icons and QR codes, and `TrimBox` and `BleedBox` set.
-  - **Print sheet**: as many cards as fit on A4 or US Letter (10 standard cards on either), with cut marks, an optional second page of backs that lines up for double-sided printing, and optional bleed gutters.
-  - **PNG** of the front and back at 300 DPI (or 150 and 600), with or without bleed, with the resolution written into the file.
-  - **vCard** (`.vcf`) of the details.
-- **Save and reopen**: every change is saved automatically in the browser (IndexedDB). Keep several cards, duplicate or delete them, and move one to another device as a JSON file.
-- **Pages and SEO**: landing page, FAQ (with FAQPage JSON-LD), privacy policy, light and dark mode (the card itself always looks the same), Open Graph image, `sitemap.xml`, `robots.txt` and a web manifest.
+## What it does
 
-### Keyboard
+- **Twelve templates**, each with a front and a back, or an empty card. Another template keeps your details, the size and the name of the card. The people on them are made up.
+- **Details in one place.** Eleven of them, from the name to the tagline. Fill them in by hand or from a contact file of your phone (`.vcf`).
+- **A mat with rulers.** Pick up a part, turn it, pull it larger. It snaps to the card, the safe margin and its neighbours, and shows the distances while it moves. Several parts line up and spread out together. Everything also works from the keyboard.
+- **Text, pictures, shapes, icons, QR codes.** Twelve typefaces in 27 styles, logos and photos in six formats, 18 icons, codes with your contact or a link. Every side has a colour, a gradient or a picture as its ground.
+- **A print check** for text under 5 pt, parts outside the safe margin, pictures under 250 DPI, weak contrast, missing bleed, covered or overlapping words, thin lines and codes that phones cannot read. A click shows the place. Most of it is put right with a second one.
+- **A team.** Paste rows from a spreadsheet, or open a CSV or an address book of up to 500 people. Each of them gets a card, is looked at by the print check and can be corrected alone.
+- **A preview in 3D**, with paper from 0.2 to 2 mm, a coloured edge, and foil or raised varnish. It is a preview: the PDF adds a black page for the parts that get the finish.
+- **Files.** A PDF at the exact size with bleed, crop marks and real text; print sheets for A4 and US Letter with the backs mirrored behind their fronts; PNG at up to 600 DPI; a contact file. For a team as one PDF or as a ZIP.
+- **Nothing lost.** Every step can be undone and every card is kept in the browser. Cards can be saved as a file and opened elsewhere. The editor works without a connection once it has been open.
 
-| Keys                        | Action                                   |
-| --------------------------- | ---------------------------------------- |
-| Arrow keys                  | Nudge the selection (Shift for bigger steps) |
-| `Ctrl+Z`, `Ctrl+Y`          | Undo, redo                               |
-| `Ctrl+A`                    | Select everything on this side           |
-| `Ctrl+C`, `Ctrl+X`, `Ctrl+V`| Copy, cut, paste                         |
-| `Ctrl+D`                    | Duplicate                                |
-| `Delete`                    | Delete                                   |
-| `Enter`                     | Edit the selected text                   |
-| `[` and `]`                 | Send backward, bring forward             |
-| `Esc`                       | Clear the selection                      |
-| Hold `Alt` while dragging   | Move without snapping                    |
-
-Elements can also be selected from the Layers list, so the whole editor works without a mouse.
-
-## Tech stack
-
-Next.js 16 (App Router, static export) · TypeScript · Tailwind CSS v4 · shadcn/ui (Radix) · SVG canvas · pdf-lib and fontkit · qrcode-generator · IndexedDB · Lucide icons · next-themes · Sonner
-
-## Getting started
-
-Requirements: Node.js 20.9 or newer.
-
-```bash
-npm install
-npm run dev
-```
-
-Open http://localhost:3000. Try http://localhost:3000/editor/?template=bold to start a new card from a template.
-
-### Scripts
-
-| Script              | What it does                                                         |
-| ------------------- | -------------------------------------------------------------------- |
-| `npm run dev`       | Starts the development server                                        |
-| `npm run build`     | Builds the static site into `out/` (then runs the export fix below)  |
-| `npm start`         | Serves `out/` locally (runs `npx serve`)                             |
-| `npm run lint`      | Runs ESLint                                                          |
-| `npm run typecheck` | Generates route types and runs `tsc --noEmit`                        |
-| `npm run check`     | Runs lint, type check and build together                             |
-
-`node scripts/make-assets.mjs` regenerates the sample photo in `public/samples/` and the Open Graph image; all of that artwork is drawn by the script. `node scripts/font-metrics.mjs` regenerates `src/lib/card/font-metrics.json` from the fonts in `public/fonts/` and needs to be run after adding or replacing a font.
-
-## Configuration
-
-| Variable               | Purpose                                                                                                   |
-| ---------------------- | --------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL` | Your production URL, for example `https://cardcraft.example.com`. Used for canonical URLs, Open Graph, the sitemap and robots.txt. Defaults to `http://localhost:3000`. **Set it at build time.** |
-
-```bash
-NEXT_PUBLIC_SITE_URL=https://your-domain.com npm run build
-```
-
-On Windows PowerShell:
-
-```powershell
-$env:NEXT_PUBLIC_SITE_URL="https://your-domain.com"; npm run build
-```
-
-## Deployment
-
-`next.config.ts` sets `output: "export"`, so `npm run build` produces a fully static site in `out/` that any static host can serve. The site uses trailing slashes (`/editor/` maps to `/editor/index.html`), so no rewrites are needed.
-
-### Vercel
-
-1. Import the repository in Vercel. The Next.js preset is detected automatically.
-2. Add the `NEXT_PUBLIC_SITE_URL` environment variable.
-3. Deploy. Vercel serves the static export.
-
-### Netlify
-
-- Build command: `npm run build`
-- Publish directory: `out`
-- Environment variable: `NEXT_PUBLIC_SITE_URL`
-
-### Cloudflare Pages
-
-- Framework preset: None
-- Build command: `npm run build`
-- Build output directory: `out`
-- Environment variables: `NEXT_PUBLIC_SITE_URL`, and `NODE_VERSION=20` if needed
-
-### GitHub Pages
-
-Deploy the `out/` folder, for example with the `actions/upload-pages-artifact` and `actions/deploy-pages` actions after running `npm ci && npm run build`. Add an empty `out/.nojekyll` file so the `_next` folder is served.
-
-The site expects to be served from the root of a domain (a custom domain or a `username.github.io` repository). To serve it from a project subpath such as `/cardcraft`, add `basePath: "/cardcraft"` to `next.config.ts`, include the subpath in `NEXT_PUBLIC_SITE_URL`, and update the absolute paths in `src/app/manifest.ts`, `fontUrl` in `src/lib/card/fonts.ts`, the sample photo path in `src/lib/card/templates.ts` and `src/lib/card/ops.ts`, and the sitemap link in `src/components/site/site-footer.tsx`.
-
-### Any other static host (S3, nginx, Apache, …)
-
-Upload the contents of `out/`. Serve `404.html` for unknown paths. For nginx:
-
-```nginx
-location / {
-  try_files $uri $uri/ $uri.html =404;
-}
-error_page 404 /404.html;
-```
-
-### Building on Windows
-
-Next.js 16.5 writes the per-page prefetch files of a static export with Windows path separators, which breaks client-side navigation (the next page stays empty). `scripts/fix-export.mjs` runs automatically after `npm run build` and renames those files. It does nothing on macOS and Linux, where the export is already correct.
-
-## Project structure
-
-```
-src/
-  app/
-    (site)/               Landing page, editor (/editor), FAQ and privacy
-    layout.tsx            Root layout, metadata, fonts, theme and toasts
-    sitemap.ts, robots.ts, manifest.ts, icon.svg
-  components/
-    card/
-      card-svg.tsx        The one renderer: a design side as SVG (canvas, previews and PNG export)
-    editor/
-      editor.tsx          Shell: loading, autosave, toolbar, keyboard shortcuts
-      store.ts            Editor state, selection, undo history, saved-card library
-      canvas.tsx          Drag, resize, rotate, marquee, snapping, guides, in-place text editing
-      left-panels.tsx     Templates, details, elements, card settings, saved cards
-      inspector.tsx       Properties of the selection
-      layers.tsx          Layers list
-      export-dialog.tsx   PDF, print sheet, PNG and vCard export
-    site/                 Header, footer, logo, theme toggle
-    ui/                   shadcn/ui components
-  lib/
-    card/
-      types.ts            The design model (all lengths in points)
-      sizes.ts            Card sizes, paper sizes, units
-      templates.ts        The eight templates
-      fonts.ts            Bundled fonts and their metrics
-      text.ts, measure.ts Line breaking and text measurement
-      geometry.ts         Bounds, rotation and snapping
-      ops.ts              Pure edits: restack, recolour, resize, import and export of JSON
-      color.ts            Colour conversion and the brand-colour mapper
-      vcard.ts, qr.ts     vCard text and QR code paths
-      image.ts            Reading uploads into the design
-      storage.ts          IndexedDB persistence
-      export/
-        pdf.ts            Card PDF and print sheet (pdf-lib)
-        png.tsx           PNG at a chosen DPI
-        font-data.ts, download.ts
-scripts/
-  make-assets.mjs         Generates the sample photo and the Open Graph image
-  font-metrics.mjs        Reads ascent and descent from the bundled fonts
-  fix-export.mjs          Post-build fix for static exports built on Windows
-public/
-  fonts/                  Bundled fonts and their licences
-  samples/                Sample photo used by the photo template
-  og.png                  Open Graph image
-```
-
-A design is plain JSON: a trim size, bleed and safe margin, the details, and a front and a back, each with a background and a list of elements. Every length is in PostScript points, with the origin at the top-left corner of the trimmed card, so the same numbers drive the screen and the printed page.
-
-One SVG component draws a side. The editor canvas, the template previews and the PNG export all use it, and the PDF export walks the same model with pdf-lib, so what is on screen is what gets exported. Text is laid out from the fonts' own metrics with kerning and ligatures switched off in both places, which keeps line breaks and positions identical between the canvas and the PDF.
+US, European, ISO and square sizes or your own from 25 to 210 mm, in millimetres or inches. Twenty languages, light and dark, on phones too.
 
 ## Privacy
 
-Nothing a user types or adds is sent anywhere. The app is static HTML, CSS and JavaScript. Images are read with the browser File API and stored inside the design; PDFs, PNGs, vCards and JSON files are generated as local downloads. Designs are saved in the browser's IndexedDB, and the theme, the open card and a few editor preferences in `localStorage`. There are no cookies, accounts or analytics.
+There is no server behind it, no account and no tracking. Pictures and lists are read, cards are drawn and PDFs are written on the device. Cards stay in the storage of the browser; the privacy page lists what is kept there and clears it.
 
-## Limitations
+## How it is built
 
-- Colours are RGB. The PDF is not converted to CMYK and carries no output intent; most online printers convert on their side, but check with yours if exact colour matters.
-- Text uses the bundled fonts only. Whole font files are embedded in the PDF rather than subsets, so a file is typically 80 to 300 KB. Characters a font does not contain (for example Arabic, CJK or emoji) are not drawn correctly.
-- Kerning and ligatures are switched off so the canvas and the PDF agree.
-- Text with letter spacing is positioned glyph by glyph in the PDF, so copying it out of a PDF viewer can show spaces between the letters.
-- SVG uploads are turned into a bitmap at up to 2400 px; uploaded images are capped at that size too.
-- On the print sheet the backs are centred on their page so they sit behind the fronts, but how well the two sides line up still depends on the printer's own duplex accuracy.
-- Saved cards live in one browser profile. Clearing site data removes them; export a JSON file to keep a copy.
-- Built and tested in Chromium. Firefox and Safari use the same standard APIs but were not tested.
+A static [Next.js](https://nextjs.org) site in strict TypeScript. [pdf-lib](https://pdf-lib.js.org) and fontkit write the PDF and load when somebody exports one. A small library works out the squares of the QR codes. The ZIP, the spreadsheet rows and the contact files are read and written by a few lines of its own.
 
-## Credits
+- **One model, two pens.** A card is plain JSON in points, measured from the corner of the cut card. [`card-svg.tsx`](src/lib/card/card-svg.tsx) draws it for the mat, the previews and the PNG, and [`draw.ts`](src/lib/card/export/draw.ts) writes the same numbers into the PDF. Unit tests open the PDF again and look at its pages, its cutting edge, its words and its fonts.
+- **Letters stand where you saw them.** [`text.ts`](src/lib/card/text.ts) breaks and shrinks lines with the metrics of the bundled fonts, and the kerning of every pair is written into the PDF. Words in a script that no bundled font has are set by the browser and go into the file as a sharp picture.
+- **What is hidden is not in the file.** A phone number below a white box, a text beside the card and the cropped part of a photo are left out, not just covered. That is the work of [`hidden.ts`](src/lib/card/hidden.ts), and of `cropPicture` in [`image.ts`](src/lib/card/image.ts).
+- **The print check calculates instead of guessing.** [`behind.ts`](src/lib/card/behind.ts) works out the colour behind each letter from the model, through gradients, pictures and transparent shapes. [`check.ts`](src/lib/card/check.ts) returns a repair with most findings. The tests hold every template to it: at the usual sizes none has a fault, and on a square card one click removes them all.
+- **Sizes are not just stretched.** [`resize.ts`](src/lib/card/resize.ts) keeps what stands at a margin at that margin when a card gets another shape.
+- **Old cards open.** The storage is the one of the first version. A browser test puts cards into it that were made by that version's own code.
 
-- Fonts: DM Sans, Outfit, Space Grotesk, Manrope, Playfair Display, Lora, Libre Baskerville, DM Serif Display, Bebas Neue, Oswald, Space Mono and Caveat, each under the SIL Open Font License 1.1. The licence texts are in `public/fonts/licenses/`.
-- Contact-row icons are derived from [Feather](https://feathericons.com) (MIT).
-- PDF writing by [pdf-lib](https://pdf-lib.js.org), QR matrices by [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator).
+The folders: `src/lib/card` is the engine and knows nothing about the workspace, `src/desk` the workspace, `src/home` the front page, `src/site` the frame and the other pages, `src/kit` what all Loadout apps share.
+
+## Development
+
+Use Node.js 26.
+
+```sh
+npm ci
+npm run dev        # http://localhost:3000
+npm run check      # lint, types, unit tests and a production build
+npm run e2e        # browser tests against the built site
+```
+
+`npm run build` writes the whole site to `out/`. A push to `main` checks it and publishes it. `node scripts/font-metrics.mjs` has to run after a font in `public/fonts` was added or replaced, and `node scripts/make-assets.mjs` draws the sample photo.
+
+The typefaces that print on cards are open fonts; their licences are in [`public/fonts/licenses`](public/fonts/licenses).

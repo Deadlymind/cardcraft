@@ -7,6 +7,7 @@ import { qrMatrix, qrPayload, QUIET_MODULES } from "./qr";
 import { DEFAULT_BLEED, mm, PT_PER_MM } from "./sizes";
 import { isRendered, layoutText, resolveText, type Measure } from "./text";
 import { FIELD_KEYS, type CardElement, type Design, type FieldKey, type ImageElement, type QrElement, type SideKey, type TextElement } from "./types";
+import { inCode } from "./vcard";
 
 /**
  * The print check: what a printer would ring about. Every finding names the elements it is about,
@@ -337,9 +338,9 @@ export function sampleFieldsShown(design: Design): FieldKey[] {
   const sample = design.sampleFields ?? [];
   if (!sample.length) return [];
   const elements = [...design.front.elements, ...design.back.elements].filter((el) => isRendered(el, design.details));
-  const code = elements.some((el) => el.type === "qr" && el.mode === "vcard");
+  const coded = elements.some((el) => el.type === "qr" && el.mode === "vcard") ? inCode(design.details) : [];
   const shown = new Set(elements.flatMap((el) => (el.type === "text" ? [el.field, el.initials] : el.type === "qr" && el.mode === "url" && !el.value.trim() ? ["website" as const] : [])));
-  return FIELD_KEYS.filter((key) => sample.includes(key) && design.details[key].trim() && (code || shown.has(key)));
+  return FIELD_KEYS.filter((key) => sample.includes(key) && design.details[key].trim() && (coded.includes(key) || shown.has(key)));
 }
 
 export interface CheckOptions {

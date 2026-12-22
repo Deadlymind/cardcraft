@@ -121,6 +121,15 @@ describe("details from the sample", () => {
     expect(note?.note).toBe(true);
     expect(sampleFieldsShown({ ...design, sampleFields: undefined })).toEqual([]);
   });
+  it("is only named where somebody can see or read it", () => {
+    const card = templateDesign("engraved");
+    // The tagline stands nowhere on this card, and the code leaves it out as well.
+    expect(card.details.tagline).not.toBe("");
+    expect(sampleFieldsShown(card)).toEqual(["name", "title", "company", "phone", "email", "website", "address"]);
+    const plain = { ...card, back: { ...card.back, elements: card.back.elements.filter(({ type }) => type !== "qr") } };
+    expect(sampleFieldsShown(plain)).toEqual(["name", "title", "company", "phone", "email", "website"]);
+    expect(sampleFieldsShown({ ...card, sampleFields: ["tagline"] })).toEqual([]);
+  });
 });
 
 it("puts the card of one person right in the design of everybody", () => {

@@ -112,14 +112,3 @@ export function layoutText(el: TextElement, content: string, measure?: Measure |
     key,
   };
 }
-
-export interface LayoutContext {
-  details: Details;
-  measure?: Measure | null;
-}
-
-/** The height of any element; text height comes from its layout. */
-export function elementHeight(el: CardElement, ctx: LayoutContext): number {
-  if (el.type !== "text") return el.h;
-  return layoutText(el, resolveText(el, ctx.details), ctx.measure).height;
-}

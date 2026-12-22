@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import type { Details } from "./types";
+import { FIELD_KEYS, type Details, type FieldKey } from "./types";
 
 /** Escapes a value for a vCard 3.0 text property. */
 export function vcardEscape(value: string): string {
@@ -58,6 +58,9 @@ function fold(line: string): string {
   chunks.push(current);
   return chunks.join("\r\n ");
 }
+
+/** What somebody gets who reads the QR code with the contact, whether it stands on the card or not. */
+export const inCode = (details: Details): FieldKey[] => FIELD_KEYS.filter((key) => key !== "tagline" && details[key].trim());
 
 /**
  * Builds a vCard 3.0 from the card details. `compact` skips line folding and the note, which

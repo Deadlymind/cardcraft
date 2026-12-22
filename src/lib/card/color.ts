@@ -1,7 +1,5 @@
 /** Colour helpers: hex parsing, OKLCH conversion and the brand colour swap. */
 
-export const HEX_RE = /^#[0-9a-f]{6}$/i;
-
 /** Normalises "#abc", "abc" or "#AABBCC" to "#aabbcc"; returns null when it is not a hex colour. */
 export function normalizeHex(input: string): string | null {
   let s = input.trim().toLowerCase();

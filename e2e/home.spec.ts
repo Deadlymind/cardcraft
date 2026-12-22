@@ -1,7 +1,7 @@
 // The home page is the product at work: what is written there goes on in the editor.
 import { expect, test } from "@playwright/test";
-import { card, choice, downloaded, panel, readPdf, state, stored } from "./bench";
-import { settle, shoot, sizes, watch } from "./site";
+import { card, choice, downloaded, panel, readPdf, state, stored, torn } from "./bench";
+import { overflow, settle, shoot, sizes, watch } from "./site";
 
 test("the card takes a name, shows it everywhere and goes along to the editor", async ({ page }) => {
   const problems = watch(page);
@@ -72,6 +72,25 @@ test("every mistake on the proof can be put right", async ({ page }) => {
   await shoot(page, "home-proof");
   await proof.getByRole("button", { name: "Put the mistakes back" }).click();
   await expect(proof.locator(".chip")).toHaveCount(5);
+});
+
+test("the smallest phones have room for long languages", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const lang of ["de", "uk", "ar"]) {
+    await page.goto(`/?lang=${lang}`);
+    await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+    await settle(page, 300);
+    await shoot(page, `home-320-${lang}`);
+    expect(await overflow(page), lang).toEqual([]);
+    expect(await torn(page, "header, .btn, main button, main label, main legend"), lang).toEqual([]);
+    // The whole card is on the screen, however it is tilted.
+    const { left, right } = await page.locator(".stage-card").evaluate((one) => {
+      const boxes = [...one.querySelectorAll("svg")].map((svg) => svg.getBoundingClientRect());
+      return { left: Math.min(...boxes.map((box) => box.left)), right: Math.max(...boxes.map((box) => box.right)) };
+    });
+    expect(left, lang).toBeGreaterThanOrEqual(0);
+    expect(right, lang).toBeLessThanOrEqual(320);
+  }
 });
 
 test.describe("on a phone", () => {

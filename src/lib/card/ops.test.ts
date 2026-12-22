@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectColors, normalizeDesign, parseCards, parseDesignFile, patchElements, recolorDesign, removeElements, restack, serializeCards, serializeDesign, withSide } from "./ops";
+import { collectColors, normalizeDesign, parseCards, patchElements, recolorDesign, removeElements, restack, serializeCards, serializeDesign, withSide } from "./ops";
 import { applyTemplate, clearCard, createDesign, EMPTY, getTemplate, hasSampleDetails, templateDesign, TEMPLATES } from "./templates";
 import type { Design } from "./types";
 
@@ -44,7 +44,7 @@ describe("a card stored by the first version", () => {
     expect(design.team).toBeUndefined();
   });
   it("goes into a file and comes back", () => {
-    const back = parseDesignFile(serializeDesign(design))!;
+    const [back] = parseCards(serializeDesign(design));
     expect(back.front).toEqual(design.front);
     expect(back.details).toEqual(design.details);
     expect(back.sampleFields).toBeUndefined();
@@ -53,7 +53,7 @@ describe("a card stored by the first version", () => {
 
 describe("a file from somewhere else", () => {
   it("is refused when it is no card", () => {
-    for (const text of ["", "{", "[]", "null", '{"front":1,"back":2}', '{"format":"cardcraft-design"}']) expect(parseDesignFile(text), text).toBeNull();
+    for (const text of ["", "{", "[]", "null", '{"front":1,"back":2}', '{"format":"cardcraft-design"}']) expect(parseCards(text), text).toEqual([]);
   });
   it("is cleaned: nothing it holds can break the page", () => {
     const wild = {
@@ -160,7 +160,7 @@ describe("the templates", () => {
     // Neither foil nor a colour of the sheet stays behind for parts that are gone.
     expect(empty.look).toMatchObject({ parts: [], thickness: 0.5, stock: undefined });
     expect(clearCard(empty)).toBe(empty);
-    expect(normalizeDesign(JSON.parse(serializeDesign(empty)), true)).toMatchObject({ template: EMPTY, front: { elements: [] }, back: { elements: [] } });
+    expect(parseCards(serializeDesign(empty))[0]).toMatchObject({ template: EMPTY, front: { elements: [] }, back: { elements: [] } });
     // Nobody has typed anything, so the next template brings its own sample again.
     expect(applyTemplate(empty, "classic").details.name).toBe(getTemplate("classic").details.name);
   });

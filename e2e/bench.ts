@@ -45,6 +45,27 @@ export async function drag(page: Page, from: Point, to: Point, before?: () => Pr
   await page.mouse.up();
 }
 
+/** Words that end in the next line, letter by letter, in any of these places. */
+export const torn = (page: Page, places: string): Promise<string[]> =>
+  page.evaluate((selector) => {
+    const found = new Set<string>();
+    for (const place of document.querySelectorAll<HTMLElement>(selector)) {
+      if (!place.checkVisibility()) continue;
+      const nodes = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
+      while (nodes.nextNode()) {
+        const node = nodes.currentNode as Text;
+        for (const { index, 0: word } of node.data.matchAll(/[\p{L}\p{M}\p{N}]+/gu)) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + word.length);
+          const tops = [...range.getClientRects()].filter(({ width }) => width > 0).map(({ top }) => top);
+          if (tops.length && Math.max(...tops) - Math.min(...tops) > 8) found.add(word);
+        }
+      }
+    }
+    return [...found];
+  }, places);
+
 /** Presses something and reads the file that comes out. */
 export async function downloaded(page: Page, press: () => Promise<unknown>): Promise<{ name: string; bytes: Buffer }> {
   const [file] = await Promise.all([page.waitForEvent("download"), press()]);
@@ -60,8 +81,10 @@ export function drawing(page: PDFPage): string {
   return (contents instanceof PDFArray ? contents.asArray().map((ref) => page.doc.context.lookup(ref)) : [contents]).map(decoded).join("\n");
 }
 /** The words of a page, read the way a PDF reader finds them. */
-export function wordsOf(page: PDFPage): string[] {
-  const fonts = page.node.Resources()?.lookupMaybe(PDFName.of("Font"), PDFDict);
+export const wordsOf = (page: PDFPage): string[] => wordsIn(page.node.Resources(), drawing(page));
+function wordsIn(resources: PDFDict | undefined, drawn: string): string[] {
+  const fonts = resources?.lookupMaybe(PDFName.of("Font"), PDFDict);
+  const forms = resources?.lookupMaybe(PDFName.of("XObject"), PDFDict);
   const letters = new Map<string, Map<string, string>>();
   for (const key of fonts?.keys() ?? []) {
     const map = new Map<string, string>();
@@ -71,9 +94,13 @@ export function wordsOf(page: PDFPage): string[] {
   }
   const found: string[] = [];
   let now: Map<string, string> | undefined;
-  for (const [, font, one, several] of drawing(page).matchAll(/(\/\S+) [\d.]+ Tf|<([\da-f]*)> Tj|\[([^\]]*)\] TJ/gi)) {
+  for (const [, font, one, several, form] of drawn.matchAll(/(\/\S+) [\d.]+ Tf|<([\da-f]*)> Tj|\[([^\]]*)\] TJ|(\/\S+) Do/gi)) {
     if (font) now = letters.get(font);
-    else found.push(((one ?? [...several.matchAll(/<([\da-f]*)>/gi)].map((part) => part[1]).join("")).match(/.{4}/g) ?? []).map((sign) => now?.get(sign.toUpperCase()) ?? "?").join(""));
+    else if (form) {
+      // On a print sheet every card is a small drawing of its own. A picture is not looked into.
+      const inner = forms?.lookup(PDFName.of(form.slice(1)));
+      if (inner instanceof PDFRawStream && inner.dict.lookup(PDFName.of("Subtype")) === PDFName.of("Form")) found.push(...wordsIn(inner.dict.lookupMaybe(PDFName.of("Resources"), PDFDict), decoded(inner)));
+    } else found.push(((one ?? [...several.matchAll(/<([\da-f]*)>/gi)].map((part) => part[1]).join("")).match(/.{4}/g) ?? []).map((sign) => now?.get(sign.toUpperCase()) ?? "?").join(""));
   }
   return found;
 }

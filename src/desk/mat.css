@@ -419,6 +419,30 @@
   }
 }
 
+.mat-foot .mat-sides button {
+  white-space: nowrap;
+}
+.mat-zoom .mat-fit svg {
+  display: none;
+}
+@container (max-width: 345px) {
+  .mat-foot .mat-sides {
+    gap: 9px;
+  }
+  .mat-foot .mat-sides button {
+    font-size: 12px;
+  }
+  .mat-zoom .mat-percent {
+    min-width: 44px;
+  }
+  .mat-zoom .mat-fit svg {
+    display: block;
+  }
+  .mat-zoom .mat-fit span {
+    display: none;
+  }
+}
+
 @media (max-width: 820px) {
   .mat-room {
     --side: 24px;

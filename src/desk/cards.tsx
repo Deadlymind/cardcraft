@@ -1,7 +1,7 @@
 "use client";
 import { CopyPlus, FileDown, FileInput, Plus, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { locale, plural, t } from "@/i18n";
+import { type MouseEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { plural, region, t } from "@/i18n";
 import { displayDesign } from "@/lib/card/presentation";
 import { sizeLabel } from "@/lib/card/sizes";
 import { hearCards } from "@/lib/card/storage";
@@ -24,10 +24,13 @@ const steps: [Intl.RelativeTimeFormatUnit, number][] = [
 function ago(at: number, now: number): string {
   const past = Math.max(0, now - at);
   if (past < 60_000) return t("just now");
-  if (past > 7 * 86_400_000) return new Intl.DateTimeFormat(locale(), { dateStyle: "medium" }).format(at);
+  if (past > 7 * 86_400_000) return new Intl.DateTimeFormat(region(), { dateStyle: "medium" }).format(at);
   const [unit, size] = steps.findLast(([, size]) => past >= size)!;
-  return new Intl.RelativeTimeFormat(locale(), { numeric: "auto" }).format(-Math.floor(past / size), unit);
+  return new Intl.RelativeTimeFormat(region(), { numeric: "auto" }).format(-Math.floor(past / size), unit);
 }
+
+/** A second click right after the first is a slip. Another card may lie in that place by then. */
+const once = (work: () => unknown) => (event: MouseEvent) => void (event.detail < 2 && work());
 
 /** Every card that is kept in this browser. */
 export function Cards({ onFile }: { onFile: () => void }) {
@@ -71,7 +74,7 @@ export function Cards({ onFile }: { onFile: () => void }) {
       foot={
         <>
           {cards.length > 1 && (
-            <button type="button" className="plain" onClick={() => void saveAllCards()}>
+            <button type="button" className="plain" onClick={once(saveAllCards)}>
               <FileDown size={18} aria-hidden="true" />
               Save all as one file
             </button>
@@ -80,7 +83,7 @@ export function Cards({ onFile }: { onFile: () => void }) {
             <FileInput size={18} aria-hidden="true" />
             Open a card file
           </button>
-          <button type="button" className="btn" onClick={() => void newCard()}>
+          <button type="button" className="btn" onClick={once(newCard)}>
             <Plus size={19} aria-hidden="true" />
             New card
           </button>
@@ -119,13 +122,13 @@ export function Cards({ onFile }: { onFile: () => void }) {
                 {card.team && card.team.people.length > 0 && <small>{plural(card.team.people.length, "{count} person on the list", "{count} people on the list")}</small>}
               </div>
               <div className="cards-tools">
-                <button type="button" className="sign" aria-label={t("Duplicate {name}", { name: card.name })} title={t("Duplicate")} onClick={() => void duplicateCard(source)}>
+                <button type="button" className="sign" aria-label={t("Duplicate {name}", { name: card.name })} title={t("Duplicate")} onClick={once(() => duplicateCard(source))}>
                   <CopyPlus size={18} aria-hidden="true" />
                 </button>
-                <button type="button" className="sign" aria-label={t("Save {name} as a file", { name: card.name })} title={t("Save as a file")} onClick={() => saveCardFile(source)}>
+                <button type="button" className="sign" aria-label={t("Save {name} as a file", { name: card.name })} title={t("Save as a file")} onClick={once(() => saveCardFile(source))}>
                   <FileDown size={18} aria-hidden="true" />
                 </button>
-                <button type="button" className="sign" aria-label={t("Delete {name}", { name: card.name })} title={open && !touched ? t("There is nothing to delete yet") : t("Delete")} disabled={open && !touched} onClick={() => void deleteCard(source)}>
+                <button type="button" className="sign" aria-label={t("Delete {name}", { name: card.name })} title={open && !touched ? t("There is nothing to delete yet") : t("Delete")} disabled={open && !touched} onClick={once(() => deleteCard(source))}>
                   <Trash2 size={18} aria-hidden="true" />
                 </button>
               </div>

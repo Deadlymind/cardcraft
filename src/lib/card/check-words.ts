@@ -1,4 +1,4 @@
-import { locale, t } from "@/i18n";
+import { listOf, locale, t } from "@/i18n";
 import type { Finding, FixKind } from "./check";
 import { elementName } from "./ops";
 import { formatLength, type Unit } from "./sizes";
@@ -52,7 +52,7 @@ export function findingText(finding: Finding, design: Design, unit: Unit): strin
     case "qr-quiet":
       return t("The QR code needs an empty edge around it.");
     case "sample":
-      return t("Still from the sample: {list}", { list: new Intl.ListFormat(locale(), { type: "conjunction" }).format((finding.fields ?? []).map((field) => t(FIELD_LABELS[field]))) });
+      return t("Still from the sample: {list}", { list: listOf((finding.fields ?? []).map((field) => t(FIELD_LABELS[field]))) });
   }
 }
 

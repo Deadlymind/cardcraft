@@ -5,12 +5,14 @@ import { plural, t } from "@/i18n";
 import { dpiOf } from "@/lib/card/check";
 import { normalizeAngle } from "@/lib/card/geometry";
 import { ICON_NAMES, ICONS } from "@/lib/card/icons";
-import { elementName, restack, type StackMove } from "@/lib/card/ops";
+import { partName, restack, type StackMove } from "@/lib/card/ops";
 import { qrMatrix, qrPayload } from "@/lib/card/qr";
 import { DEFAULT_LOOK, FIELD_LABELS, type CardElement, type IconElement, type ImageElement, type QrElement, type ShapeElement, type TextElement } from "@/lib/card/types";
+import { inCode } from "@/lib/card/vcard";
 import { Choice, ColorField, figure, LengthField, NumberField, Pick, SliderField, Switch, TextField } from "@/ui/field";
 import { type Edge, linedUp, spreadOut } from "../gestures";
 import { duplicate, edit, patch, put, remove, useDesk } from "../store";
+import { fieldNames } from "../team";
 import { useView } from "../view";
 import { FindingItem } from "./findings";
 import { Group, setter, shared, useColors } from "./shared";
@@ -219,6 +221,7 @@ function QrGroup({ el }: { el: QrElement }) {
             ? t("There is too much text for a QR code. Shorten the details or lower the error correction.")
             : t("Add a link, or fill in the website detail, to generate the code.")}
       </p>
+      {el.mode === "vcard" && matrix && <p className="fine">{t("Who reads it gets: {fields}.", { fields: fieldNames(inCode(shown.details)) })}</p>}
       <div className="pair">
         <ColorField label="Colour" value={el.color} swatches={colors} onChange={(color) => set({ color }, "color")} />
         <ColorField label="Background" value={el.background} none="No background" swatches={colors} onChange={(background) => set({ background }, "ground")} />
@@ -240,7 +243,7 @@ function QrGroup({ el }: { el: QrElement }) {
 function Title({ el }: { el: CardElement }) {
   const { shown } = useView();
   const [typed, setTyped] = useState<string | null>(null);
-  const name = elementName(el, shown.details);
+  const name = partName(el, shown.details);
   const done = () => {
     if (typed !== null && typed.trim() !== name) edit((design) => ({ ...design, front: renamed(design.front), back: renamed(design.back) }));
     setTyped(null);

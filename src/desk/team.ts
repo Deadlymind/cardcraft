@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { locale, plural, t } from "@/i18n";
+import { listOf, plural, t } from "@/i18n";
 import { toast } from "@/kit";
 import { checkDesign } from "@/lib/card/check";
 import { pictureLook } from "@/lib/card/glance";
@@ -20,13 +20,12 @@ Yuki Harrow,Paper buyer,+1 (555) 010-0144,yuki@fieldnote.example
 Theodora Papadimitriou-Vance,Production manager,+1 (555) 010-0145,theodora@fieldnote.example
 Sol Reyes,Apprentice,+1 (555) 010-0146,sol@fieldnote.example`;
 
-export const list = (words: readonly string[]): string => new Intl.ListFormat(locale(), { type: "conjunction" }).format(words);
-export const fieldNames = (columns: readonly FieldKey[]): string => list(columns.map((key) => t(FIELD_LABELS[key])));
+export const fieldNames = (columns: readonly FieldKey[]): string => listOf(columns.map((key) => t(FIELD_LABELS[key])));
 
 /** What was left out of a table, in words. Empty when everything was used. */
 export function leftOut({ ignored, empty, tooMany }: ReadTeam): string {
   return [
-    ignored.length ? t("Not used: {columns}.", { columns: list(ignored.slice(0, 6)) }) : "",
+    ignored.length ? t("Not used: {columns}.", { columns: listOf(ignored.slice(0, 6)) }) : "",
     empty ? plural(empty, "{count} row without words was left out.", "{count} rows without words were left out.") : "",
     tooMany ? t("Only the first {most} people fit. {count} were left out.", { most: MOST_PEOPLE, count: tooMany }) : "",
   ]

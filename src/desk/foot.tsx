@@ -1,5 +1,5 @@
 "use client";
-import { Minus, Plus } from "lucide-react";
+import { Maximize, Minus, Plus } from "lucide-react";
 import { t } from "@/i18n";
 import { Keys } from "@/kit";
 import { sizeLabel } from "@/lib/card/sizes";
@@ -9,6 +9,14 @@ import { frameOf, FULL, showAll, useLooking, zoomStep, zoomTo } from "./camera";
 import { usePrefs } from "./prefs";
 import { pick, put, turn, useDesk } from "./store";
 import { useView } from "./view";
+
+/** On a mat with little room the word is a sign. */
+const FitWord = () => (
+  <span className="mat-fit">
+    <Maximize size={19} aria-hidden="true" />
+    <span>Fit</span>
+  </span>
+);
 
 /** The two sides of the card as two small cards, the way to the preview, and how close the mat is. */
 export function Foot() {
@@ -23,7 +31,7 @@ export function Foot() {
         <button type="button" aria-label="Zoom out" title={t("Zoom out")} onClick={() => zoomStep(shown, false)}>
           <Minus size={18} aria-hidden="true" />
         </button>
-        <Menu className="mat-percent" name={`${t("Zoom")}: ${percent === null ? t("Fit") : `${percent} %`}`} button={percent === null ? t("Fit") : <span translate="no">{percent} %</span>}>
+        <Menu className="mat-percent" name={`${t("Zoom")}: ${percent === null ? t("Fit") : `${percent} %`}`} button={percent === null ? <FitWord /> : <span translate="no">{percent} %</span>}>
           <div className="mat-menu">
             <button type="button" data-close="" onClick={showAll}>
               Show the whole card <Keys combination="0" />

@@ -415,7 +415,8 @@
     --lift: 24px;
     --up: 0.55;
     margin: calc(var(--u) * 0.62) 0 0;
-    margin-inline-start: calc(var(--u) * 0.5);
+    /* The corner that comes closest stays a little away from the edge of the screen. */
+    margin-inline-start: calc(var(--u) * 0.12);
   }
   .pen {
     --zoom: 2;

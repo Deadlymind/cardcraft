@@ -158,7 +158,7 @@ export function TeamPanel({ onFile }: { onFile: () => void }) {
           <Plus size={18} aria-hidden="true" />
           Add a person
         </button>
-        <button type="button" className="plain" onClick={() => save(new Blob([listAsCsv(design)], { type: "text/csv" }), fileName(`${design.name} ${t("list")}`, "csv"))}>
+        <button type="button" className="plain" onClick={(event) => event.detail < 2 && save(new Blob([listAsCsv(design)], { type: "text/csv" }), fileName(`${design.name} ${t("list")}`, "csv"))}>
           Save the list as CSV
         </button>
         <button type="button" className="plain" aria-expanded={again} onClick={() => setAgain(!again)}>

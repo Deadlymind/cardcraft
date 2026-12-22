@@ -168,14 +168,15 @@ export function Desk() {
   );
 }
 
-/** What can be done here, until somebody has done something. */
+/** What can be done here, until somebody has done something. A narrow mat shows only the first sentence. */
 function Tip() {
   const touched = useDesk((s) => s.touched);
   const some = useDesk((s) => s.picked.length > 0);
   if (touched || some) return null;
   return (
     <p className="mat-tip">
-      <span className="mat-tip-mouse">Drag a part to move it. Double-click words to write on the card.</span>
+      <span className="mat-tip-mouse">Drag a part to move it.</span>
+      <span className="mat-tip-mouse">Double-click words to write on the card.</span>
       <span className="mat-tip-touch">Tap words twice to write on the card.</span>
     </p>
   );

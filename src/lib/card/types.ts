@@ -101,7 +101,6 @@ export interface QrElement extends BaseElement {
 }
 
 export type CardElement = TextElement | ShapeElement | ImageElement | IconElement | QrElement;
-export type ElementType = CardElement["type"];
 
 export type Background =
   | { type: "color"; color: string }

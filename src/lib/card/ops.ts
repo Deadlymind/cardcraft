@@ -108,6 +108,11 @@ export function elementName(el: CardElement, details: Details): string {
   }
 }
 
+/** Its name without the words that it shows right now: "Job title" for "Job title: Bookbinder". */
+export function partName(el: CardElement, details: Details): string {
+  return !el.label && el.type === "text" && el.field && !el.initials ? t(FIELD_LABELS[el.field]) : elementName(el, details);
+}
+
 function mapBackgroundColors(bg: Background, fn: (c: string) => string): Background {
   if (bg.type === "color") return { ...bg, color: fn(bg.color) };
   if (bg.type === "gradient") return { ...bg, from: fn(bg.from), to: fn(bg.to) };
@@ -372,8 +377,6 @@ export function parseCards(text: string): Design[] {
     return [];
   }
 }
-
-export const parseDesignFile = (text: string): Design | null => parseCards(text)[0] ?? null;
 
 /** Elements from outside, for example from the clipboard: only what is known, with sane values. */
 export const cleanElements = (raw: unknown): CardElement[] => cleanSide({ elements: raw }, true).elements;
