@@ -75,7 +75,7 @@ test("letters that a typeface does not have come from another one, on the screen
     expect(pages[0].pictures, who).toEqual([]);
   }
   await bar(page, "Print check").click();
-  await expect(props(page).getByRole("listitem").filter({ hasText: "because Space Grotesk does not have all of its letters" }).first()).toBeVisible();
+  await expect(props(page).getByRole("listitem").filter({ hasText: "because Bebas Neue does not have all of its letters" }).first()).toBeVisible();
   await settle(page, 200);
   await shoot(page, "desk-letters");
 

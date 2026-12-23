@@ -133,13 +133,19 @@ export function edit(how: (design: Design) => Design, label?: string): void {
   if (line !== state.line) settle(line);
 }
 
+/** Whose card lies on the mat after a step back or forward. A list that comes back begins with its first person, as when it was read. */
+function onShow(before: Design, { team }: Design): string | null {
+  if (!team || (before.team && !state.person)) return null;
+  return team.people.some(({ id }) => id === state.person) ? state.person : (team.people[0]?.id ?? null);
+}
+
 function travel(line: Timeline<Design>): void {
   if (line === state.line) return;
   const [before, after] = [state.line.now, line.now];
   // The mat turns to the side where something happens, so nothing changes out of sight.
   const other: SideKey = state.side === "front" ? "back" : "front";
   const side = before[state.side] === after[state.side] && before[other] !== after[other] ? other : state.side;
-  settle(line, { side, picked: side === state.side ? state.picked : [], writing: null });
+  settle(line, { side, person: onShow(before, after), picked: side === state.side ? state.picked : [], writing: null });
 }
 export const undo = (): void => travel(back(state.line));
 export const redo = (): void => travel(forward(state.line));

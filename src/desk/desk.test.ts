@@ -70,6 +70,25 @@ describe("the desk", () => {
     expect(desk().picked).toEqual([first.id]);
   });
 
+  it("shows somebody again when a list comes back, and nobody who was not on show", () => {
+    const listOf = (...ones: Person[]) => (design: Design): Design => ({ ...design, team: { columns: ["name"], people: ones } });
+    edit(listOf(...people));
+    put({ person: "p2" });
+    undo();
+    expect([desk().person, theirCard().team]).toEqual([null, undefined]);
+    redo();
+    expect(theirCard().details.name).toBe("Lena Vogt");
+    // Another list in its place, and the first one back.
+    edit(listOf({ id: "q1", copies: 1, details: { name: "Sol Reyes" } }));
+    put({ person: "q1" });
+    undo();
+    expect(theirCard().details.name).toBe("Lena Vogt");
+    // The card of the design itself was on show.
+    put({ person: null });
+    redo();
+    expect(desk().person).toBeNull();
+  });
+
   it("shows the card of a person, until the person leaves the list", () => {
     edit((design) => ({ ...design, team: { columns: ["name"], people } }));
     put({ person: "p2" });
