@@ -311,14 +311,14 @@ function checkQr(el: QrElement, place: number, context: Context): Fault[] {
   const own = boundsOf(el);
   if (design[side].elements.slice(place + 1).some((other) => other.type !== "text" && other.type !== "icon" && boundsIntersect(boundsOf(other), own))) {
     const step = el.w / (matrix.size + rim);
-    const [dark, light] = [code, ground ?? [1, 1, 1]] as const;
+    const both: readonly [Rgb, Rgb] = [code, ground ?? [1, 1, 1]];
     let hidden = 0;
     let corners = 0;
     let by: CardElement | null = null;
     for (let row = 0; row < matrix.size; row++) {
       for (let column = 0; column < matrix.size; column++) {
         const point = rotatePoint({ x: el.x + (rim / 2 + column + 0.5) * step, y: el.y + (rim / 2 + row + 0.5) * step }, centre, el.rotation);
-        const above = seenThrough(design, side, place, point, [dark, light], look);
+        const above = seenThrough(design, side, place, point, both, look);
         if (!above.by || contrast(above.colors[0], above.colors[1]) >= 2) continue;
         by ??= above.by;
         hidden += 1;
