@@ -1,13 +1,14 @@
 "use client";
-import { ChevronLeft, ChevronRight, CircleCheck, Contact, Copy, Download, FileText, Grid2x2, Image as Picture, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleCheck, Contact, Copy, Download, FileText, Grid2x2, Image as Picture, Info, TriangleAlert } from "lucide-react";
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { plural, t } from "@/i18n";
 import { copy, save, SendMenu, toast } from "@/kit";
 import { CardSvg } from "@/lib/card/card-svg";
-import { findingText } from "@/lib/card/check-words";
+import { runsOff } from "@/lib/card/check";
+import { findingText, fixText } from "@/lib/card/check-words";
 import { pdfPageSize, plateParts } from "@/lib/card/export/pdf";
 import { pngSize } from "@/lib/card/export/png";
-import { fillSheets, sheetLayout } from "@/lib/card/export/sheet";
+import { fillSheets, sheetLayout, turnsAt } from "@/lib/card/export/sheet";
 import { cardError } from "@/lib/card/presentation";
 import { formatLength, PAPERS, sizeLabel } from "@/lib/card/sizes";
 import { personName } from "@/lib/card/team";
@@ -16,7 +17,7 @@ import { buildVCard } from "@/lib/card/vcard";
 import { Dialog } from "@/ui/dialog";
 import { Choice, figure, Switch } from "@/ui/field";
 import { useLocale } from "@/use-locale";
-import { cardsFor, type Format, keepSettings, makeFiles, type Made, readSettings, type Settings, sidesOf } from "./exporting";
+import { cardsFor, type Format, keepSettings, makeFiles, readSettings, type Settings, sidesOf } from "./exporting";
 import { PageView, SheetView } from "./pages";
 import { showFinding } from "./props/findings";
 import { edit, put, thePerson, useDesk } from "./store";
@@ -39,12 +40,13 @@ const sideOptions = [
 /** What the print check says about the cards that are about to leave. */
 function Ready({ everyone }: { everyone: boolean }) {
   const { design, shown, measure, findings, unit } = useView();
-  const counts = useTeamCheck(design, measure);
-  const real = findings.filter(({ note }) => !note).length;
+  const team = useTeamCheck(design, measure);
+  const real = findings.filter(({ note, kind }) => !note && kind !== "sample").length;
   const sample = findings.find(({ kind }) => kind === "sample");
-  const troubled = everyone && counts ? [...counts.values()].filter(Boolean).length : 0;
-  const waiting = !measure || (everyone && !counts);
-  const bad = everyone ? troubled > 0 : real > 0;
+  const letters = findings.filter(({ kind }) => kind === "typeface" || kind === "device");
+  const troubled = everyone && team ? [...team.counts.values()].filter(Boolean).length : 0;
+  const waiting = !measure || (everyone && !team?.fresh);
+  const bad = !waiting && (everyone ? troubled > 0 : real > 0);
   return (
     <div className="ready">
       <p data-good={(!bad && !waiting) || undefined} role="status">
@@ -78,8 +80,26 @@ function Ready({ everyone }: { everyone: boolean }) {
           >
             Write your details
           </button>
+          {sample.fix && (
+            <button type="button" className="words" onClick={() => edit(sample.fix!.apply)}>
+              {fixText(sample.fix.kind, unit)}
+            </button>
+          )}
         </p>
       )}
+      {everyone
+        ? team && team.letters > 0 && (
+            <p>
+              <Info size={20} aria-hidden="true" />
+              <span>{plural(team.letters, "{count} card has letters that its typeface does not have. They are set in the nearest one that has them.", "{count} cards have letters that their typeface does not have. They are set in the nearest one that has them.")}</span>
+            </p>
+          )
+        : letters.map((finding) => (
+            <p key={finding.id}>
+              <Info size={20} aria-hidden="true" />
+              <span data-user-content="">{findingText(finding, shown, unit)}</span>
+            </p>
+          ))}
     </div>
   );
 }
@@ -117,14 +137,12 @@ export function Export() {
   const [settings, setSettings] = useState(readSettings);
   const [at, setAt] = useState(() => Math.max(0, people.findIndex(({ id }) => id === personId)));
   const [work, setWork] = useState<{ done: number; all: number } | null>(null);
-  const [made, setMade] = useState<Made | null>(null);
   const running = useRef<AbortController | null>(null);
   useEffect(() => () => running.current?.abort(), []);
 
   const set = (next: Partial<Settings>) => {
     const all = { ...settings, ...next };
     setSettings(all);
-    setMade(null);
     keepSettings(all);
   };
   const { format } = settings;
@@ -170,18 +188,15 @@ export function Export() {
     if (running.current || reason) return;
     const control = new AbortController();
     running.current = control;
-    setMade(null);
     setWork({ done: 0, all: cards.length });
     try {
-      const result = await makeFiles(design, person, { ...settings, everyone }, { signal: control.signal, progress: (done, all) => setWork({ done, all }) });
-      const { files } = result;
+      const files = await makeFiles(design, person, { ...settings, everyone }, { signal: control.signal, progress: (done, all) => setWork({ done, all }) });
       for (const [i, file] of files.entries()) {
         // Browsers drop the second of two downloads that begin at once.
         if (i) await new Promise((next) => setTimeout(next, 350));
         save(file, file.name, { quiet: files.length > 1 });
       }
       if (files.length > 1) toast.success(t("Front and back PNG downloaded"), { id: "saved" });
-      setMade(result);
     } catch (error) {
       if (!control.signal.aborted) toast.error(t("The export failed"), { id: "saved", description: cardError(error, "Please try again.") });
     } finally {
@@ -218,9 +233,10 @@ export function Export() {
           <SendMenu
             className="plain"
             iconSize={18}
-            disabled={Boolean(work || reason)}
+            disabled={Boolean(work)}
+            idle={reason || undefined}
             like={zipped ? { name: "cards.zip", type: "application/zip" } : format === "png" ? { name: "card.png", type: "image/png" } : format === "contact" ? { name: "card.vcf", type: "text/vcard" } : { name: "card.pdf", type: "application/pdf" }}
-            make={async () => (await makeFiles(design, thePerson(), { ...settings, everyone })).files}
+            make={() => makeFiles(design, thePerson(), { ...settings, everyone })}
           />
           <button type="button" className="btn" aria-busy={Boolean(work)} aria-disabled={Boolean(work || reason)} title={reason || undefined} onClick={(event) => event.detail < 2 && void start()}>
             <Download size={19} aria-hidden="true" />
@@ -322,7 +338,7 @@ export function Export() {
           {format === "sheet" && many && <p className="fine">Everybody gets as many cards as the Team panel says.</p>}
 
           {(format === "pdf" || format === "png") && (
-            <Switch label="Include bleed" help={design.bleed > 0 ? t("Adds {amount} on every edge so colour runs past the cut.", { amount: formatLength(design.bleed, unit) }) : t("This card has no bleed. Set one with the size of the card.")} disabled={design.bleed === 0} checked={bleed} onChange={(on) => set({ bleed: on })} />
+            <Switch label="Include bleed" help={design.bleed === 0 ? t("This card has no bleed. Set one with the size of the card.") : !bleed && format === "pdf" && runsOff(design, sides) ? t("Colour runs to the edge of this card. Without bleed, a cut that is slightly off leaves a white line.") : t("Adds {amount} on every edge so colour runs past the cut.", { amount: formatLength(design.bleed, unit) })} disabled={design.bleed === 0} checked={bleed} onChange={(on) => set({ bleed: on })} />
           )}
           {format === "pdf" && <Switch label="Crop marks" help={t("Fine lines outside the artwork that show where to cut.")} checked={settings.marks} onChange={(marks) => set({ marks })} />}
           {format === "pdf" && foiled && (
@@ -330,7 +346,7 @@ export function Export() {
           )}
           {format === "sheet" && (
             <>
-              <Switch label="Backs on a second page" help={t("In mirrored order. Print on both sides and turn the paper like the page of a book.")} checked={settings.backs} onChange={(backs) => set({ backs })} />
+              <Switch label="Backs on a second page" help={turnsAt(layout) === "long" ? t("In mirrored order. Print on both sides and choose “Flip on long edge”.") : t("In mirrored order. Print on both sides and choose “Flip on short edge”.")} checked={settings.backs} onChange={(backs) => set({ backs })} />
               <Switch label="Cut marks" checked={settings.cuts} onChange={(cuts) => set({ cuts })} />
               <Switch label="Bleed gutters between cards" help={t("Each card keeps its own bleed. Fewer cards fit, but small cutting errors will not show.")} disabled={design.bleed === 0} checked={settings.gutter && design.bleed > 0} onChange={(gutter) => set({ gutter })} />
             </>
@@ -349,25 +365,6 @@ export function Export() {
             </button>
           )}
           {format === "contact" && <p className="fine">Attach it to an email or send it as a message. Phones offer to add it to the address book.</p>}
-
-          {made && (made.missing.length > 0 || made.pictured) && (
-            <div className="ready" role="alert">
-              {made.missing.length > 0 && (
-                <p>
-                  <TriangleAlert size={20} aria-hidden="true" />
-                  <span>
-                    {t("Some characters are not in the chosen font and may print as empty boxes:")} <bdi translate="no">{made.missing.slice(0, 12).join(" ")}</bdi>
-                  </span>
-                </p>
-              )}
-              {made.pictured && (
-                <p>
-                  <TriangleAlert size={20} aria-hidden="true" />
-                  <span>Some text was saved as an image to preserve its appearance. Check the PDF before printing.</span>
-                </p>
-              )}
-            </div>
-          )}
         </div>
       </div>
     </Dialog>

@@ -17,7 +17,7 @@ export const questions: readonly Question[] = [
   {
     ask: "What does the print check look at?",
     answer:
-      "Letters under 5 points, words that touch the safe margin or lie under something else, pictures under 250 DPI at their size on the card, words that are hard to read on what is behind them, hairlines, missing bleed, and QR codes that are too fine, too pale or too tight for a phone. Click a finding to select the part it is about. Most of them have a button that puts it right.",
+      "Letters under 5 points, words that touch the safe margin or lie under something else, pictures under 250 DPI at their size on the card, words that are hard to read on what is behind them, hairlines, frames and photos that end close to the cut, missing bleed, and QR codes that are too fine, too pale, covered or too tight for a phone. Click a finding to select the part it is about. Most of them have a button that puts it right.",
   },
   {
     ask: "What do bleed, trim and safe margin mean?",
@@ -27,17 +27,17 @@ export const questions: readonly Question[] = [
   {
     ask: "Is the PDF really print-ready?",
     answer:
-      "Each side gets its own PDF page at the finished card size, plus any bleed you select. Fonts are embedded where possible. Some text is saved as an image to preserve its appearance. Shapes, icons and QR codes stay sharp as vectors. TrimBox and BleedBox tell the printer where to cut and how far the artwork extends. Crop marks are optional. Most online printers accept RGB files and convert the colours. Check whether yours requires CMYK.",
+      "Each side gets its own PDF page at the finished card size, plus any bleed you select. The typefaces are part of the file, and text, shapes, icons and QR codes stay sharp at every size. Black and grey are stored as such, so they print with black ink alone. TrimBox and BleedBox tell the printer where to cut and how far the artwork extends. Crop marks are optional. Other colours are RGB, which most online printers accept and convert. Check whether yours requires CMYK.",
   },
   {
     ask: "How do I make cards for a whole team?",
     answer:
-      "Open Team in the editor and paste a table from a spreadsheet, or open a CSV file. Columns such as name, job title, phone and email are recognised in many languages and replace those details on the card. Look through the people one by one, then download everybody in one PDF, on shared print sheets, or as a ZIP with a file for each person.",
+      "Open Team in the editor and paste a table from a spreadsheet, or open a CSV file. Columns such as name, job title, phone and email are recognised in many languages and replace those details on the card. If a column has an unusual name, you say what stands in it. Look through the people one by one, then download everybody in one PDF, on shared print sheets, or as a ZIP with a file for each person.",
   },
   {
     ask: "Can I print the cards myself?",
     answer:
-      "Yes. Choose Print sheet to fit several cards on A4 or US Letter paper. The number depends on card size and the space between cards. For double-sided printing, include the backs: they are laid out in mirrored order, so turn the paper like the page of a book. Print on card stock at 100% scale with “Fit to page” turned off, then cut along the marks.",
+      "Yes. Choose Print sheet to fit several cards on A4 or US Letter paper. The number depends on card size and the space between cards. For double-sided printing, include the backs: they are laid out in mirrored order, and the export window names the printer setting that fits, “Flip on long edge” or “Flip on short edge”. Print on card stock at 100% scale with “Fit to page” turned off, then cut along the marks.",
   },
   {
     ask: "Can I order foil or raised print?",
@@ -62,7 +62,7 @@ export const questions: readonly Question[] = [
   {
     ask: "Which fonts can I use?",
     answer:
-      "CardCraft includes 12 open-source font families in a range of styles and weights. The PDF embeds the fonts where possible and saves other text as an image. You can’t upload your own fonts.",
+      "CardCraft includes 12 open-source font families in a range of styles and weights. If one of them lacks letters, for example Vietnamese, Cyrillic or Greek ones, the closest font that has them takes its place and the print check tells you. Arabic, Hindi, Chinese and other scripts use a font of your device and go into the PDF as sharp shapes. You can’t upload your own fonts.",
   },
   {
     ask: "Where are my cards saved, and how do I move one to another device?",

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { LanguageMenu } from "@/app/language";
+import { DesignSwitch } from "@/design/DesignSwitch";
 import { Kit, LoadoutButton } from "@/kit";
 import { pages, product } from "./product";
 import "./shell.css";
@@ -25,14 +26,16 @@ function Header() {
   return (
     <header className="top">
       <Link href="/" className="brand" translate="no">
+        {/* Not /icon.svg: the browser may still hold the one of the classic design under that name. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- a small drawing that needs no loader */}
-        <img src="/icon.svg" alt="" width={34} height={34} />
+        <img src="/kit/icons/cardcraft.svg" alt="" width={34} height={34} />
         {product.name}
       </Link>
       <nav className="top-links" aria-label="Pages">
         <Links />
       </nav>
       <div className="top-tools">
+        <DesignSwitch here="new" />
         <LanguageMenu />
         <button type="button" className="tool" aria-label="Toggle theme" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
           <Sun className="sun" size={20} aria-hidden="true" />
@@ -60,6 +63,7 @@ function Header() {
           </Link>
           <Links onLeave={close} />
         </nav>
+        <DesignSwitch here="new" row />
       </dialog>
     </header>
   );

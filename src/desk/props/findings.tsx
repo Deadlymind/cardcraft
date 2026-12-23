@@ -2,15 +2,15 @@
 import { CircleCheck, Info } from "lucide-react";
 import { plural, t } from "@/i18n";
 import { toast } from "@/kit";
-import { fixAll, LEAST, type Finding } from "@/lib/card/check";
+import { checkDesign, fixAll, LEAST, type Finding } from "@/lib/card/check";
 import { findingText, fixText } from "@/lib/card/check-words";
 import { pictureLook } from "@/lib/card/glance";
 import { displayDesign } from "@/lib/card/presentation";
 import { formatLength, mm } from "@/lib/card/sizes";
 import { cardOf } from "@/lib/card/team";
-import type { SideKey } from "@/lib/card/types";
+import type { Design, SideKey } from "@/lib/card/types";
 import { figure } from "@/ui/field";
-import { edit, put, thePerson, undo, useDesk } from "../store";
+import { edit, put, theCard, thePerson, undo, useDesk } from "../store";
 import { useTeamCheck } from "../team";
 import { useView } from "../view";
 
@@ -65,7 +65,7 @@ const sides: { key: SideKey | null; title: string }[] = [
 /** Everything a printer would ring about, side by side with the card. */
 export function CheckPanel() {
   const { design, shown, measure, findings, unit } = useView();
-  const counts = useTeamCheck(design, measure);
+  const counts = useTeamCheck(design, measure)?.counts;
   const looked = measure !== null;
   const person = useDesk((s) => s.person);
   const real = findings.filter(({ note }) => !note);
@@ -73,8 +73,13 @@ export function CheckPanel() {
   const others = design.team ? design.team.people.filter(({ id }) => id !== person && (counts?.get(id) ?? 0) > 0).length : 0;
   const repair = () => {
     const who = thePerson();
-    edit((now) => fixAll(now, { measure, look: pictureLook }, (one) => displayDesign(cardOf(one, who))));
-    toast.success(plural(fixes, "{count} mistake is fixed", "{count} mistakes are fixed"), { id: "fix", description: t("Look at both sides once more."), action: { label: t("Undo"), onClick: undo } });
+    const options = { measure, look: pictureLook };
+    const seen = (one: Design) => displayDesign(cardOf(one, who));
+    const next = fixAll(theCard(), options, seen);
+    // One change can settle two things at once.
+    const done = real.length - checkDesign(seen(next), options).filter(({ note }) => !note).length;
+    edit(() => next);
+    toast.success(plural(done, "{count} mistake is fixed", "{count} mistakes are fixed"), { id: "fix", description: t("Look at both sides once more."), action: { label: t("Undo"), onClick: undo } });
   };
   return (
     <div className="check">
@@ -109,7 +114,7 @@ export function CheckPanel() {
       <div className="check-what">
         <Info size={18} aria-hidden="true" />
         <p>
-          {t("It looks for letters under {size} pt, words outside the safe margin of {safe} or below something else, pictures under {dpi} DPI, weak contrast, lines under {line} pt, less than {bleed} of bleed, and QR codes that phones can't read.", {
+          {t("It looks for letters under {size} pt, words outside the safe margin of {safe} or below something else, pictures under {dpi} DPI, weak contrast, lines under {line} pt, less than {bleed} of bleed, frames and photos that end close to the cut, and QR codes that phones can't read.", {
             size: LEAST.text,
             safe: formatLength(shown.safe, unit),
             dpi: LEAST.dpi,

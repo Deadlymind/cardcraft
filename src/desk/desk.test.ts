@@ -120,9 +120,9 @@ describe("the files", () => {
   });
   it("start with the last settings, and with the usual ones when those make no sense", () => {
     expect(readSettings()).toEqual(USUAL);
-    kept.set("cardcraft:export", JSON.stringify({ format: "png", dpi: 600, marks: false, sides: "top", paper: 7 }));
+    kept.set("cardcraft.mat.export", JSON.stringify({ format: "png", dpi: 600, marks: false, sides: "top", paper: 7 }));
     expect(readSettings()).toEqual({ ...USUAL, format: "png", dpi: 600, marks: false });
-    kept.set("cardcraft:export", "{");
+    kept.set("cardcraft.mat.export", "{");
     expect(readSettings()).toEqual(USUAL);
   });
 });

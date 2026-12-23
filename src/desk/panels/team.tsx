@@ -1,38 +1,95 @@
 "use client";
 import { ChevronDown, FileInput, Plus, Trash2, UsersRound } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { plural, t } from "@/i18n";
 import { fileName, save, toast } from "@/kit";
-import { MOST_COPIES, newPerson, patchPerson, personName } from "@/lib/card/team";
+import { MOST_COPIES, newPerson, patchPerson, personName, type TeamChoice } from "@/lib/card/team";
 import { FIELD_LABELS, type FieldKey, type Person } from "@/lib/card/types";
 import { NumberField, TextField } from "@/ui/field";
 import { edit, put, undo, useDesk } from "../store";
-import { fieldNames, leftOut, listAsCsv, readList, SAMPLE_LIST, takeList, useTeamCheck } from "../team";
+import { fieldNames, listAsCsv, readList, remarks, SAMPLE_LIST, takeList, useTeamCheck } from "../team";
 import { useView } from "../view";
+import { Columns } from "./columns";
+
+/** What becomes of a table, and what its columns hold. The columns are open as long as one of them is not clear. */
+function Reading({ text, choice, onChoice }: { text: string; choice?: TeamChoice; onChoice: (choice: TeamChoice) => void }) {
+  const read = readList(text, choice);
+  const count = read.team.people.length;
+  const [open, setOpen] = useState(!read.clear);
+  return (
+    <>
+      <p className="paste-read" role="status">
+        {count ? plural(count, "{count} person with {columns}.", "{count} people with {columns}.", { columns: fieldNames(read.team.columns) }) : t("There is nobody on that list yet.")} {remarks(read)}
+      </p>
+      {(open || !read.clear || choice) && read.meanings.length > 0 ? (
+        <Columns read={read} onChange={onChoice} />
+      ) : (
+        <button type="button" className="words" onClick={() => setOpen(true)}>
+          Look at the columns
+        </button>
+      )}
+    </>
+  );
+}
+const peopleIn = (text: string, choice?: TeamChoice): number => (text.trim() ? readList(text, choice).team.people.length : 0);
+
+/** A file whose columns are not all clear. Nothing is on the cards yet. */
+function FromFile({ text, name }: { text: string; name: string }) {
+  const [choice, setChoice] = useState<TeamChoice>();
+  const title = useRef<HTMLHeadingElement>(null);
+  const count = peopleIn(text, choice);
+  // The file was chosen somewhere else, so whoever listens or uses the keyboard is brought here.
+  useEffect(() => title.current?.focus({ preventScroll: true }), []);
+  return (
+    <div className="paste">
+      <h2 ref={title} tabIndex={-1}>
+        What stands in the columns?
+      </h2>
+      <p className="panel-lead">
+        <bdi data-user-content="">{name}</bdi>
+      </p>
+      <Reading text={text} choice={choice} onChoice={setChoice} />
+      <button type="button" className="btn" aria-disabled={!count} onClick={() => count > 0 && takeList(text, name, choice ?? {})}>
+        {count ? plural(count, "Make {count} card", "Make {count} cards") : "Make the cards"}
+      </button>
+      <button type="button" className="plain" onClick={() => put({ table: null })}>
+        Cancel
+      </button>
+    </div>
+  );
+}
 
 /** Paste a table, see at once what becomes of it, and use it. */
 function Paste({ onFile, onDone }: { onFile: () => void; onDone?: () => void }) {
   const id = useId();
   const [text, setText] = useState("");
-  const read = text.trim() ? readList(text) : null;
-  const count = read?.team.people.length ?? 0;
+  const [choice, setChoice] = useState<TeamChoice>();
+  const count = peopleIn(text, choice);
   return (
     <div className="paste">
       <label htmlFor={id}>Paste rows from a spreadsheet</label>
       <span className="field-box">
-        <textarea id={id} rows={5} dir="auto" spellCheck={false} data-user-content="" placeholder={"Mira Okafor\tStudio lead\tmira@fieldnote.example"} value={text} onChange={(event) => setText(event.target.value)} />
+        <textarea
+          id={id}
+          rows={5}
+          dir="auto"
+          spellCheck={false}
+          data-user-content=""
+          placeholder={"Mira Okafor\tStudio lead\tmira@fieldnote.example"}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setChoice(undefined);
+          }}
+        />
       </span>
-      {read && (
-        <p className="paste-read" role="status">
-          {count ? plural(count, "{count} person with {columns}.", "{count} people with {columns}.", { columns: fieldNames(read.team.columns) }) : t("There is nobody on that list yet.")} {leftOut(read)}
-        </p>
-      )}
+      {text.trim() !== "" && <Reading text={text} choice={choice} onChoice={setChoice} />}
       <button
         type="button"
         className="btn"
         aria-disabled={!count}
         onClick={() => {
-          if (count && takeList(text)) onDone?.();
+          if (count && takeList(text, undefined, choice)) onDone?.();
           else if (!count) document.getElementById(id)?.focus();
         }}
       >
@@ -108,8 +165,10 @@ export function TeamPanel({ onFile }: { onFile: () => void }) {
   const person = useDesk((s) => s.person);
   const [again, setAgain] = useState(false);
   const [wanted, setWanted] = useState("");
-  const counts = useTeamCheck(design, measure);
+  const table = useDesk((s) => s.table);
+  const counts = useTeamCheck(design, measure)?.counts ?? null;
   const { team } = design;
+  if (table) return <FromFile key={table.text} {...table} />;
   if (!team?.people.length)
     return (
       <>

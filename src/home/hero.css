@@ -113,7 +113,7 @@
 /* A mat that has been used. */
 .rule-cuts path {
   fill: none;
-  stroke: #123f34;
+  stroke: color-mix(in srgb, var(--mat) 62%, #04120e);
   stroke-width: 1.4;
   stroke-linecap: round;
   opacity: 0.75;
@@ -134,6 +134,22 @@
   line-height: 1;
   letter-spacing: -0.022em;
   text-wrap: wrap;
+}
+
+/* Nothing is printed on the mat where words stand on it: no lines and no cuts run through them. */
+.hero h1,
+.hero-words p {
+  position: relative;
+  isolation: isolate;
+}
+.hero h1::before,
+.hero-words p::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--mat);
+  box-shadow: 0 0 10px 8px var(--mat);
 }
 
 :root:not([lang="en"]) .hero h1 {

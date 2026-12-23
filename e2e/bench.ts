@@ -1,6 +1,8 @@
 // Helpers for the tests of the editor and the home page.
+import { inflateSync } from "node:zlib";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream, type PDFObject, type PDFPage } from "pdf-lib";
+import type { Design } from "../src/lib/card/types";
 import { settle } from "./site";
 
 /** Opens the editor and waits until the right card lies on the mat. */
@@ -43,6 +45,19 @@ export async function drag(page: Page, from: Point, to: Point, before?: () => Pr
   await page.mouse.move(to.x, to.y, { steps: 5 });
   await before?.();
   await page.mouse.up();
+}
+
+/** A finger that goes from one place to another, as the browser itself reports it: it may scroll the page as well. */
+export async function finger(page: Page, from: Point, to: Point): Promise<void> {
+  const line = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: Point) => line.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [at] : [] });
+  await touch("touchStart", from);
+  for (let i = 1; i <= 10; i += 1) {
+    await touch("touchMove", { x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 });
+    await page.waitForTimeout(16);
+  }
+  await touch("touchEnd");
+  await line.detach();
 }
 
 /** On a phone the settings of the export stand below the picture of the pages, not on it. */
@@ -136,12 +151,38 @@ export function readPng(bytes: Buffer): { width: number; height: number; dpi: nu
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), dpi: at < 0 ? 0 : Math.round(bytes.readUInt32BE(at + 4) * 0.0254) };
 }
 
+/** The dots of a PNG with eight bits for each of red, green, blue and alpha, or without alpha, as browsers write them. */
+export function dotsOf(bytes: Buffer): { width: number; height: number; at: (x: number, y: number) => readonly [number, number, number, number] } {
+  const { width, height } = readPng(bytes);
+  const parts: Buffer[] = [];
+  for (let at = 8; at < bytes.length; at += 12 + bytes.readUInt32BE(at)) if (bytes.toString("latin1", at + 4, at + 8) === "IDAT") parts.push(bytes.subarray(at + 8, at + 8 + bytes.readUInt32BE(at)));
+  const raw = inflateSync(Buffer.concat(parts));
+  const deep = bytes[25] === 6 ? 4 : 3;
+  const row = width * deep;
+  const dots = Buffer.alloc(row * height);
+  for (let y = 0; y < height; y += 1) {
+    const way = raw[y * (row + 1)];
+    for (let i = 0; i < row; i += 1) {
+      const left = i >= deep ? dots[y * row + i - deep] : 0;
+      const up = y ? dots[(y - 1) * row + i] : 0;
+      let guess = way === 1 ? left : way === 2 ? up : way === 3 ? (left + up) >> 1 : 0;
+      if (way === 4) {
+        const corner = y && i >= deep ? dots[(y - 1) * row + i - deep] : 0;
+        const [a, b, c] = [Math.abs(up - corner), Math.abs(left - corner), Math.abs(left + up - 2 * corner)];
+        guess = a <= b && a <= c ? left : b <= c ? up : corner;
+      }
+      dots[y * row + i] = raw[y * (row + 1) + 1 + i] + guess;
+    }
+  }
+  return { width, height, at: (x, y) => [0, 1, 2, 3].map((i) => (i < deep ? dots[y * row + x * deep + i] : 255)) as [number, number, number, number] };
+}
+
 /** Everything that is stored of the cards, straight from the browser. */
-export const stored = (page: Page): Promise<{ id: string; name: string; details: Record<string, string> }[]> =>
+export const stored = (page: Page): Promise<Design[]> =>
   page.evaluate(
     () =>
       new Promise((resolve, reject) => {
-        const request = indexedDB.open("cardcraft", 1);
+        const request = indexedDB.open("cardcraft.mat", 1);
         request.onupgradeneeded = () => request.result.createObjectStore("designs", { keyPath: "id" });
         request.onerror = () => reject(request.error);
         request.onsuccess = () => {
@@ -153,7 +194,24 @@ export const stored = (page: Page): Promise<{ id: string; name: string; details:
         };
       }),
   );
-/** Puts cards into the storage, the way the version before the redesign did it. */
+/** What the classic design has stored, letter by letter. */
+export const classic = (page: Page): Promise<string> =>
+  page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open("cardcraft");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const all = request.result.transaction("designs").objectStore("designs").getAll();
+          all.onsuccess = () => {
+            const version = request.result.version;
+            request.result.close();
+            resolve(JSON.stringify([version, all.result, localStorage.getItem("cardcraft:current"), localStorage.getItem("cardcraft:prefs")]));
+          };
+        };
+      }),
+  );
+/** Puts cards into the storage of the classic design, as that one does it. */
 export async function store(page: Page, cards: readonly { id: string }[], current?: string): Promise<void> {
   await page.evaluate(
     ([list, id]) =>

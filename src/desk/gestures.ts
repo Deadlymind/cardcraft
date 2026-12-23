@@ -112,7 +112,7 @@ export function linesOf(el: CardElement, design: Known, measure?: Measure | null
   if (el.type !== "text" || el.rotation) return lines;
   const layout = layoutText(el, resolveText(el, design.details), measure);
   const base = el.y + layout.firstBaseline + (layout.lines.length - 1) * layout.lineHeight;
-  const top = el.y + layout.firstBaseline - fontMetrics(layout.key).capHeight * layout.size;
+  const top = el.y + layout.firstBaseline - fontMetrics(layout.face.key).capHeight * layout.size;
   return { xs: lines.xs, ys: [top, (top + base) / 2, base] };
 }
 

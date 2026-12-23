@@ -44,8 +44,10 @@ describe("cards that are on their way while the page closes", () => {
   });
   beforeEach(() => {
     disk.wake();
+    disk.fill(false);
     show("visible");
     disk.cards.clear();
+    disk.classic.cards = null;
     place.clear();
   });
 
@@ -127,6 +129,18 @@ describe("cards that are on their way while the page closes", () => {
     expect(await names()).toEqual(["Early (other tab)", "Later", "Nora (other tab)", "Other (other tab)"]);
   });
 
+  it("shows a card that a full storage refused for as long as the page is open", async () => {
+    await keep(card("Nora"), 7);
+    disk.fill(true);
+    await expect(keep({ ...card("Nora"), name: "Nora F" }, 8)).rejects.toThrow();
+    expect((await storage.readDesign("card-Nora"))?.name).toBe("Nora F");
+    expect(await names()).toEqual(["Nora F"]);
+    disk.fill(false);
+    await keep({ ...card("Nora"), name: "Nora G" }, 9);
+    expect(await names()).toEqual(["Nora G"]);
+    expect((disk.cards.get("card-Nora") as Design).name).toBe("Nora G");
+  });
+
   it("forgets a deleted card, also what a closing page has left of it", async () => {
     await keep(card("Nora"), 7);
     show("hidden");
@@ -138,5 +152,85 @@ describe("cards that are on their way while the page closes", () => {
     await storage.deleteDesigns(["card-Nora"]);
     expect(leftBehind()).toEqual([]);
     expect(await names()).toEqual([]);
+  });
+
+  describe("beside the classic design", () => {
+    /** Saves there, as that design does: the whole card with a new time. */
+    const there = (design: Design) => {
+      disk.classic.cards ??= new Map();
+      disk.classic.cards.set(design.id, design);
+    };
+    const saved = () => JSON.stringify([...(disk.classic.cards ?? [])]);
+
+    it("does not make a storage for it by looking", async () => {
+      expect(await names()).toEqual([]);
+      expect(disk.classic.cards).toBeNull();
+    });
+
+    it("takes over its cards, those that change later too, and leaves them as they are", async () => {
+      there(card("Nora", 7));
+      const before = saved();
+      expect(await names()).toEqual(["Nora"]);
+      expect((disk.cards.get("card-Nora") as Design).updatedAt).toBe(7);
+      expect(await names()).toEqual(["Nora"]);
+      expect(saved()).toBe(before);
+      there({ ...card("Nora", 9), name: "Nora F" });
+      there(card("Ida", 8));
+      const news = await storage.takeClassic();
+      expect([...news]).toEqual([["card-Nora", "card-Nora"], ["card-Ida", "card-Ida"]]);
+      expect(await names()).toEqual(["Ida", "Nora F"]);
+    });
+
+    it("keeps both versions of a card that was changed on both sides, each once", async () => {
+      there(card("Nora", 7));
+      await storage.listDesigns();
+      await keep({ ...card("Nora"), name: "Here" }, 8);
+      there({ ...card("Nora", 9), name: "There" });
+      const news = await storage.takeClassic();
+      expect(await names()).toEqual(["Here", "There (classic design)"]);
+      expect((await storage.readDesign(news.get("card-Nora")!))?.name).toBe("There (classic design)");
+      expect(await names()).toEqual(["Here", "There (classic design)"]);
+    });
+
+    it("does not bring back what was deleted here, and does not delete it there", async () => {
+      there(card("Nora", 7));
+      await storage.listDesigns();
+      await storage.deleteDesigns(["card-Nora"]);
+      expect(await names()).toEqual([]);
+      expect(disk.classic.cards?.size).toBe(1);
+      there({ ...card("Nora", 9), name: "Nora F" });
+      expect(await names()).toEqual(["Nora F"]);
+    });
+
+    it("tells the desk what has come", async () => {
+      const heard: unknown[] = [];
+      const silence = storage.hearCards((news) => heard.push(news));
+      there(card("Nora", 7));
+      await storage.listDesigns();
+      await storage.listDesigns();
+      silence();
+      expect(heard).toEqual([{ id: "card-Nora", at: 7 }]);
+    });
+
+    it("shows its cards although there is no room for them here, and tries again", async () => {
+      there(card("Nora", 7));
+      disk.fill(true);
+      expect(await names()).toEqual(["Nora"]);
+      expect(disk.cards.size).toBe(0);
+      disk.fill(false);
+      expect(await names()).toEqual(["Nora"]);
+      expect(disk.cards.size).toBe(1);
+    });
+
+    it("clears every card on request, there as well, and gives all of them back", async () => {
+      there(card("Nora", 7));
+      place.set("cardcraft:current", "card-Nora");
+      await keep(card("Ida"), 8);
+      const before = saved();
+      const giveBack = await storage.clearCards();
+      expect([await names(), disk.classic.cards?.size, disk.cards.size]).toEqual([[], 0, 0]);
+      await giveBack();
+      expect([await names(), saved()]).toEqual([["Ida", "Nora"], before]);
+    });
   });
 });

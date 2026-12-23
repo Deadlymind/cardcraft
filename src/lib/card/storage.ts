@@ -1,19 +1,22 @@
 import { t } from "@/i18n";
+import { fromClassic } from "@/kit/classic";
 import { asideOf, earlyOf, type Kept, type Shelf } from "@/kit/keep";
+import { classicCards, clearClassic } from "./classic";
 import { normalizeDesign } from "./ops";
+import { PLACE } from "./places";
 import { dropCopy, lastCopy, leaveCopy, leftBehind } from "./pocket";
 import type { Design } from "./types";
 
 /**
- * Saved cards live in IndexedDB in this browser only, one record for each card, the same way since the first
- * version. A browser that keeps nothing (some private windows) still shows the cards of this visit.
+ * Saved cards live in IndexedDB in this browser only, one record for each card. A browser that keeps nothing
+ * (some private windows) still shows the cards of this visit.
  */
 
-const DB_NAME = "cardcraft";
 const STORE = "designs";
-const CURRENT_KEY = "cardcraft:current";
 /** What the storage would hold, for browsers that refuse to store. */
 const memory = new Map<string, Design>();
+/** Cards that the storage did not take, because it is full. They stay as long as the page does. */
+const refused = new Set<string>();
 let base: IDBDatabase | null = null;
 let opening: Promise<IDBDatabase> | undefined;
 
@@ -38,7 +41,7 @@ if (typeof window !== "undefined") {
 
 function openDb(): Promise<IDBDatabase> {
   opening ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
+    const request = indexedDB.open(PLACE.cards, 1);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE, { keyPath: "id" });
     };
@@ -90,13 +93,15 @@ async function ask<T>(question: (store: IDBObjectStore) => IDBRequest<T>): Promi
 }
 
 async function lookUp(id: string): Promise<Design | null> {
-  const raw = await ask<unknown>((store) => store.get(id) as IDBRequest<unknown>).catch(() => memory.get(id));
+  const raw = refused.has(id) ? memory.get(id) : await ask<unknown>((store) => store.get(id) as IDBRequest<unknown>).catch(() => memory.get(id));
   return normalizeDesign(raw, true);
 }
 
 async function lookThrough(): Promise<Design[]> {
   const raw = await ask<unknown[]>((store) => store.getAll() as IDBRequest<unknown[]>).catch(() => [...memory.values()]);
-  return raw.map((one) => normalizeDesign(one, true)).filter((one): one is Design => one !== null);
+  const all = new Map((raw as { id: string }[]).map((one) => [one.id, one]));
+  for (const id of refused) all.set(id, memory.get(id)!);
+  return [...all.values()].map((one) => normalizeDesign(one, true)).filter((one): one is Design => one !== null);
 }
 
 /** What closed pages have left behind is stored now, before any card is read. */
@@ -110,7 +115,7 @@ async function collect(): Promise<void> {
     const stored = have.get(id);
     if (copy && copy.updatedAt !== stored?.updatedAt) {
       // Another tab may have stored its own changes since. Neither version is lost.
-      const card = stored && stored.updatedAt > copy.updatedAt ? second(copy) : copy;
+      const card = stored && stored.updatedAt > copy.updatedAt ? second(copy, otherTab) : copy;
       try {
         if (card === copy || !have.has(card.id)) await saveDesigns([card]);
       } catch {
@@ -121,9 +126,36 @@ async function collect(): Promise<void> {
   }
 }
 
+const stampOf = ({ id, updatedAt }: Design): string => `${id} ${updatedAt}`;
+
+/**
+ * What was made or changed in the classic design since the last look becomes a card here, under the same id. Over
+ * there nothing changes. A card that was changed on both sides is kept in both versions. The answer says under which
+ * id each of the new ones is here.
+ */
+export async function takeClassic(): Promise<Map<string, string>> {
+  const { news, taken } = fromClassic("cards", await classicCards(), stampOf);
+  if (!news.length) return new Map();
+  await collect();
+  const mine = await lookThrough();
+  const known = new Set(mine.map(({ id }) => id));
+  // A card that still is what was taken over then, or already is what is new now, has not been touched here.
+  const same = new Set(news.map(stampOf));
+  const touched = new Set(fromClassic("cards", mine, stampOf).news.filter((card) => !same.has(stampOf(card))).map(({ id }) => id));
+  const all = news.map((card) => (touched.has(card.id) ? second(card, classic) : card));
+  const cards = all.filter((card, i) => card === news[i] || !known.has(card.id));
+  await saveDesigns(cards);
+  taken();
+  // The desk may have one of them on the mat.
+  for (const { id, updatedAt } of cards) for (const listener of listeners) listener({ id, at: updatedAt });
+  return new Map(all.map(({ id }, i) => [news[i].id, id]));
+}
+
 /** All saved cards, the latest first. */
 export async function listDesigns(): Promise<Design[]> {
   await collect();
+  // A full storage keeps them from being stored here, but not from being seen.
+  await takeClassic().catch(() => undefined);
   return (await lookThrough()).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
@@ -144,16 +176,21 @@ export interface CardNews {
 
 let wire: BroadcastChannel | null | undefined;
 const channel = () => {
-  if (wire === undefined) wire = typeof BroadcastChannel === "function" ? new BroadcastChannel("cardcraft") : null;
+  if (wire === undefined) wire = typeof BroadcastChannel === "function" ? new BroadcastChannel(PLACE.cards) : null;
   return wire;
 };
 
-/** Hears of every card that another tab saves or deletes. */
+const listeners = new Set<(news: CardNews) => void>();
+/** Hears of every card that another tab saves or deletes, or that comes from the classic design. */
 export function hearCards(listener: (news: CardNews) => void): () => void {
   const hear = (event: MessageEvent<CardNews>) => listener(event.data);
   const line = channel();
   line?.addEventListener("message", hear);
-  return () => line?.removeEventListener("message", hear);
+  listeners.add(listener);
+  return () => {
+    line?.removeEventListener("message", hear);
+    listeners.delete(listener);
+  };
 }
 
 const announce = (news: CardNews[]) => {
@@ -171,7 +208,14 @@ async function keep(designs: readonly Design[], work: (store: IDBObjectStore, co
   if (leaving) designs.forEach(leaveCopy);
   try {
     await change(work);
-    for (const { id, updatedAt } of designs) dropCopy(id, updatedAt);
+    for (const { id, updatedAt } of designs) {
+      refused.delete(id);
+      dropCopy(id, updatedAt);
+    }
+  } catch (error) {
+    // A page that is leaving has left a copy, and the next visit puts that in place.
+    if (!leaving) for (const { id } of designs) refused.add(id);
+    throw error;
   } finally {
     running.delete(designs);
   }
@@ -187,6 +231,7 @@ export const saveDesigns = (designs: readonly Design[]): Promise<void> =>
 export async function deleteDesigns(ids: readonly string[]): Promise<void> {
   for (const id of ids) {
     memory.delete(id);
+    refused.delete(id);
     dropCopy(id);
   }
   await change((store, commit) => {
@@ -196,14 +241,27 @@ export async function deleteDesigns(ids: readonly string[]): Promise<void> {
   announce(ids.map((id) => ({ id, at: null })));
 }
 
-/** The version of another tab becomes a card of its own, and the same version only one. */
-const second = (design: Design): Design => ({ ...design, id: `${design.id.slice(0, 40)}-${design.updatedAt.toString(36)}`, name: t("{name} (other tab)", { name: design.name }).slice(0, 80), sampleName: undefined, sampleCopy: undefined });
+/** Deletes every card in this browser, also those of the classic design. The answer brings all of them back. */
+export async function clearCards(): Promise<() => Promise<void>> {
+  const mine = await listDesigns();
+  const giveBack = await clearClassic();
+  await deleteDesigns(mine.map(({ id }) => id));
+  return async () => {
+    await giveBack();
+    await saveDesigns(mine);
+  };
+}
+
+const otherTab = (name: string): string => t("{name} (other tab)", { name });
+const classic = (name: string): string => t("{name} (classic design)", { name });
+/** The version from somewhere else becomes a card of its own, and the same version only one. */
+const second = (design: Design, called: (name: string) => string): Design => ({ ...design, id: `${design.id.slice(0, 40)}-${design.updatedAt.toString(36)}`, name: called(design.name).slice(0, 80), sampleName: undefined, sampleCopy: undefined });
 /** What the keeper wants to put beside a card, under one of these endings. */
 const besides = [asideOf(""), earlyOf("")];
 const cardOf = (key: string, value: unknown): Design => {
   const { at, value: design } = value as Kept<Design>;
   const card = { ...design, updatedAt: at };
-  return besides.some((end) => key.endsWith(end)) ? second(card) : card;
+  return besides.some((end) => key.endsWith(end)) ? second(card, otherTab) : card;
 };
 
 /** Lets the keeper of the kit write cards into this storage. Its key is the id of the card. */
@@ -219,7 +277,7 @@ export const cardShelf: Shelf = {
       before.onsuccess = () => {
         const theirs = normalizeDesign(before.result, true);
         store.put(mine);
-        if (theirs) store.put(second(theirs));
+        if (theirs) store.put(second(theirs, otherTab));
         commit();
       };
     });
@@ -229,7 +287,7 @@ export const cardShelf: Shelf = {
 /** The card to go on with: the one of this tab, or the one that was open last. */
 export function getCurrentId(): string | null {
   try {
-    return sessionStorage.getItem(CURRENT_KEY) ?? localStorage.getItem(CURRENT_KEY);
+    return sessionStorage.getItem(PLACE.current) ?? localStorage.getItem(PLACE.current);
   } catch {
     return null;
   }
@@ -237,8 +295,8 @@ export function getCurrentId(): string | null {
 
 export function setCurrentId(id: string): void {
   try {
-    sessionStorage.setItem(CURRENT_KEY, id);
-    localStorage.setItem(CURRENT_KEY, id);
+    sessionStorage.setItem(PLACE.current, id);
+    localStorage.setItem(PLACE.current, id);
   } catch {
     // The card still opens for this visit.
   }

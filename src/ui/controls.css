@@ -285,7 +285,8 @@
   display: grid;
   width: 44px;
   height: 38px;
-  padding: 6px 0 6px 6px;
+  padding-block: 6px;
+  padding-inline: 6px 0;
 }
 .color-now span,
 .swatch span {

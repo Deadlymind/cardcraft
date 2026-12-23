@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { fontClasses } from "@/fonts";
+import { DesignArrives } from "@/design/arrive";
 import { Arrive } from "@/kit/Arrive";
 import { fontFaceCss } from "@/lib/card/fonts";
 import { card, product } from "@/site/product";
@@ -24,6 +25,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={fontClasses} suppressHydrationWarning>
       <head>
+        <DesignArrives here="new" />
         {/* The typefaces that print on cards. A browser loads only those that a card in sight uses. */}
         <style dangerouslySetInnerHTML={{ __html: fontFaceCss() }} />
       </head>

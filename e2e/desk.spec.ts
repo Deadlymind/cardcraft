@@ -229,7 +229,7 @@ test("a large photo does not cost the last letters before a reload", async ({ pa
   await page.reload();
   await expect(card(page)).toContainText("Nora Field");
   await expect(page.locator(".mat-card image")).toHaveCount(1);
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("cardcraft:last:")))).toEqual([]);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("cardcraft.mat.last.")))).toEqual([]);
 });
 
 test("a storage that is too slow for a closing page does not cost the last words", async ({ page }) => {

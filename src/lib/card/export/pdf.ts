@@ -16,9 +16,6 @@ export interface PdfOptions {
 
 export interface PdfResult {
   bytes: Uint8Array;
-  /** Characters that none of the bundled fonts could draw. */
-  missing: string[];
-  rasterizedText: boolean;
   pages: number;
 }
 
@@ -94,11 +91,14 @@ async function drawPage(ctx: PdfContext, design: Design, side: SideKey, options:
   if (options.marks) drawCropMarks(ctx, page, design, pad, bleed);
 }
 
-export async function finish(ctx: PdfContext, title: string): Promise<PdfResult> {
-  ctx.doc.setTitle(title);
-  ctx.doc.setCreator("CardCraft");
-  ctx.doc.setProducer("CardCraft (pdf-lib)");
-  return { bytes: await ctx.doc.save(), missing: [...ctx.missing], rasterizedText: ctx.rasterizedText, pages: ctx.doc.getPageCount() };
+/** What a PDF says about itself. The print window then offers the real size instead of "fit to page". */
+export function sign({ lib, doc }: Pick<PdfContext, "lib" | "doc">, title: string) {
+  doc.setTitle(title);
+  doc.setCreator("CardCraft");
+  doc.setProducer("CardCraft (pdf-lib)");
+  const wishes = doc.catalog.getOrCreateViewerPreferences();
+  wishes.setPrintScaling(lib.PrintScaling.None);
+  return wishes;
 }
 
 /**
@@ -120,7 +120,8 @@ export async function buildCardPdf(source: Design | readonly Design[], options: 
     }
     ctx.plate = false;
   }
-  const result = await finish(ctx, cards[0].name);
+  sign(ctx, cards[0].name);
+  const result = { bytes: await ctx.doc.save(), pages: ctx.doc.getPageCount() };
   await step(work, cards.length, cards.length);
   return result;
 }

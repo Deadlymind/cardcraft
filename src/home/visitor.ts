@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { onStock, STOCKS } from "@/lib/card/papers";
+import { PLACE } from "@/lib/card/places";
 import { resizeDesign } from "@/lib/card/resize";
 import { mm } from "@/lib/card/sizes";
 import { templateDesign } from "@/lib/card/templates";
@@ -15,7 +16,6 @@ export interface Visitor {
   paper: string;
 }
 
-const KEY = "cardcraft:home";
 const nobody: Visitor = { name: "", title: "", paper: "white" };
 let now: Visitor | null = null;
 const listeners = new Set<() => void>();
@@ -24,7 +24,7 @@ function read(): Visitor {
   if (now) return now;
   now = nobody;
   try {
-    const kept: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
+    const kept: unknown = JSON.parse(sessionStorage.getItem(PLACE.home) ?? "null");
     if (kept && typeof kept === "object") {
       const { name, title, paper } = kept as Partial<Record<keyof Visitor, unknown>>;
       now = {
@@ -42,7 +42,7 @@ function read(): Visitor {
 export function writeVisitor(change: Partial<Visitor>): void {
   now = { ...read(), ...change };
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(now));
+    sessionStorage.setItem(PLACE.home, JSON.stringify(now));
   } catch {
     // It still works until the page is left.
   }
@@ -87,13 +87,12 @@ export function visitorDesign(visitor: Visitor): Design {
   return { ...onStock(base, stock.color), details: visitorDetails(visitor), sampleFields: FIELD_KEYS.filter((key) => !((key === "name" || key === "title") && written[key])) };
 }
 
-/** Where the card waits while the browser goes from the home page to the editor. */
-const HAND = "cardcraft:hand";
 export type Handed = Visitor & { at: number };
 
+/** The card waits in the storage while the browser goes from the home page to the editor. */
 export function handOver(visitor: Visitor): void {
   try {
-    localStorage.setItem(HAND, JSON.stringify({ ...visitor, at: Date.now() } satisfies Handed));
+    localStorage.setItem(PLACE.hand, JSON.stringify({ ...visitor, at: Date.now() } satisfies Handed));
   } catch {
     // The editor opens with a sample instead.
   }
@@ -102,8 +101,8 @@ export function handOver(visitor: Visitor): void {
 /** Takes the card out of the visitor's hand, once. */
 export function takeOver(): Visitor | null {
   try {
-    const held: unknown = JSON.parse(localStorage.getItem(HAND) ?? "null");
-    localStorage.removeItem(HAND);
+    const held: unknown = JSON.parse(localStorage.getItem(PLACE.hand) ?? "null");
+    localStorage.removeItem(PLACE.hand);
     if (!held || typeof held !== "object") return null;
     const { name, title, paper } = held as Partial<Record<keyof Visitor, unknown>>;
     if (typeof name !== "string" || typeof title !== "string") return null;
@@ -113,13 +112,12 @@ export function takeOver(): Visitor | null {
   }
 }
 
-/** Which card in this browser came from the home page last. The way back and forth leads to the same one. */
-const CAME = "cardcraft:came";
 const sameAs = ({ name, title, paper }: Visitor): string => JSON.stringify([name.trim(), title.trim(), paper]);
 
+/** Notes which card came from the home page last. The way back and forth leads to the same one. */
 export function rememberCard(visitor: Visitor, id: string): void {
   try {
-    localStorage.setItem(CAME, JSON.stringify([sameAs(visitor), id]));
+    localStorage.setItem(PLACE.came, JSON.stringify([sameAs(visitor), id]));
   } catch {
     // The next time it is a new card.
   }
@@ -128,7 +126,7 @@ export function rememberCard(visitor: Visitor, id: string): void {
 /** The card that was made from the same words before. Whatever was changed on it since then is still there. */
 export function cardBefore(visitor: Visitor): string | null {
   try {
-    const kept: unknown = JSON.parse(localStorage.getItem(CAME) ?? "null");
+    const kept: unknown = JSON.parse(localStorage.getItem(PLACE.came) ?? "null");
     return Array.isArray(kept) && kept[0] === sameAs(visitor) && typeof kept[1] === "string" ? kept[1] : null;
   } catch {
     return null;
@@ -139,9 +137,9 @@ export function cardBefore(visitor: Visitor): string | null {
 export function forgetVisitor(): void {
   now = nobody;
   try {
-    sessionStorage.removeItem(KEY);
-    localStorage.removeItem(HAND);
-    localStorage.removeItem(CAME);
+    sessionStorage.removeItem(PLACE.home);
+    localStorage.removeItem(PLACE.hand);
+    localStorage.removeItem(PLACE.came);
   } catch {
     // There was nothing to forget.
   }

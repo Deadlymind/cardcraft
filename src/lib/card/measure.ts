@@ -1,5 +1,6 @@
-import { cardFontStack, cssFamily, fontKey } from "./fonts";
+import { cardFontStack, cssFamily } from "./fonts";
 import type { Design } from "./types";
+import { faceOf } from "./faces";
 import { isRendered, resolveText, textDirection, type Measure } from "./text";
 
 /**
@@ -91,11 +92,11 @@ export async function ensureFonts(keys: string[]): Promise<void> {
   bump();
 }
 
-/** Every font file a design uses, on both sides. */
-export function usedFontKeys(design: Design): string[] {
+/** Every font file that the words of a design need, on both sides. `kerned` asks only for those that set letter pairs. */
+export function usedFontKeys(design: Design, kerned = false): string[] {
   const keys = new Set<string>();
-  for (const side of [design.front, design.back]) {
-    for (const el of side.elements) if (el.type === "text") keys.add(fontKey(el.font, el.weight));
+  for (const el of [...design.front.elements, ...design.back.elements]) {
+    if (el.type === "text" && isRendered(el, design.details) && (!kerned || el.kern)) keys.add(faceOf(el, resolveText(el, design.details)).key);
   }
   return [...keys];
 }

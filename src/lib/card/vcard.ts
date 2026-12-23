@@ -1,4 +1,6 @@
 import { t } from "@/i18n";
+import { nameParts, turned } from "./names";
+import { tidy } from "./tidy";
 import { FIELD_KEYS, type Details, type FieldKey } from "./types";
 
 /** Escapes a value for a vCard 3.0 text property. */
@@ -28,16 +30,6 @@ function socialUrl(network: "linkedin" | "instagram", value: string): string {
   return /^(in|company)\//.test(handle) ? `https://www.linkedin.com/${handle}` : `https://www.linkedin.com/in/${handle}`;
 }
 
-/** Splits a display name into the family and given parts of the vCard N property. */
-function splitName(name: string): { family: string; given: string; suffix: string } {
-  // "Jane Doe, CPA": what follows the comma is a suffix, not the family name.
-  const comma = name.indexOf(",");
-  const suffix = comma < 0 ? "" : name.slice(comma + 1).trim();
-  const parts = (comma < 0 ? name : name.slice(0, comma)).trim().split(/\s+/).filter(Boolean);
-  if (parts.length < 2) return { family: "", given: parts[0] ?? "", suffix };
-  return { family: parts[parts.length - 1], given: parts.slice(0, -1).join(" "), suffix };
-}
-
 /** Folds lines longer than 75 bytes, as RFC 2426 asks. */
 function fold(line: string): string {
   const bytes = new TextEncoder().encode(line);
@@ -60,7 +52,7 @@ function fold(line: string): string {
 }
 
 /** What somebody gets who reads the QR code with the contact, whether it stands on the card or not. */
-export const inCode = (details: Details): FieldKey[] => FIELD_KEYS.filter((key) => key !== "tagline" && details[key].trim());
+export const inCode = (details: Details): FieldKey[] => FIELD_KEYS.filter((key) => key !== "tagline" && tidy(details[key], key).trim());
 
 /**
  * Builds a vCard 3.0 from the card details. `compact` skips line folding and the note, which
@@ -69,9 +61,10 @@ export const inCode = (details: Details): FieldKey[] => FIELD_KEYS.filter((key) 
 export function buildVCard(details: Details, options: { compact?: boolean } = {}): string {
   // A line break typed into a detail on the card must not break a vCard property in two.
   const oneLine = (v: string) => v.trim().replace(/\s*[\r\n]+\s*/g, " ");
-  const d = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, k === "address" ? (v ?? "").trim() : oneLine(v ?? "")])) as Details;
-  const { family, given, suffix } = splitName(d.name);
-  const displayName = d.name || d.company || t("Contact");
+  // Narrow spaces are for the card. A phone dials with plain ones.
+  const d = Object.fromEntries(FIELD_KEYS.map((key) => [key, tidy(details[key] ?? "", key).replace(/[\u00a0\u2000-\u200a\u202f]/g, " ")]).map(([key, v]) => [key, key === "address" ? v.trim() : oneLine(v)])) as Details;
+  const { family, given, suffix } = nameParts(d.name);
+  const displayName = turned(d.name) || d.company || t("Contact");
   const lines: string[] = ["BEGIN:VCARD", "VERSION:3.0"];
   lines.push(`N:${vcardEscape(family)};${vcardEscape(given)};;;${vcardEscape(suffix)}`);
   lines.push(`FN:${vcardEscape(displayName)}`);

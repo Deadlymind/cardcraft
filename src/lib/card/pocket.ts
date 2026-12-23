@@ -1,4 +1,5 @@
 import { normalizeDesign } from "./ops";
+import { PLACE } from "./places";
 import type { Design } from "./types";
 
 /**
@@ -7,7 +8,6 @@ import type { Design } from "./types";
  * That place has little room: a large picture is only named in the copy, and comes back from the stored cards,
  * which have had it since it was added.
  */
-const PREFIX = "cardcraft:last:";
 const ROOM = 500_000;
 const LARGE = 40_000;
 
@@ -42,7 +42,7 @@ export function unpack(text: string, stored: readonly Design[]): Design | null {
 /** The cards of which a closing page has left a copy. */
 export function leftBehind(): string[] {
   try {
-    return Object.keys(localStorage).flatMap((key) => (key.startsWith(PREFIX) ? [key.slice(PREFIX.length)] : []));
+    return Object.keys(localStorage).flatMap((key) => (key.startsWith(PLACE.last) ? [key.slice(PLACE.last.length)] : []));
   } catch {
     return [];
   }
@@ -50,7 +50,7 @@ export function leftBehind(): string[] {
 
 export function lastCopy(id: string, stored: readonly Design[] = []): Design | null {
   try {
-    return unpack(localStorage.getItem(PREFIX + id) ?? "", stored);
+    return unpack(localStorage.getItem(PLACE.last + id) ?? "", stored);
   } catch {
     return null;
   }
@@ -60,7 +60,7 @@ export function leaveCopy(design: Design): void {
   try {
     const text = pack(design);
     if (text.length > ROOM) throw new Error("no room");
-    localStorage.setItem(PREFIX + design.id, text);
+    localStorage.setItem(PLACE.last + design.id, text);
   } catch {
     // An older copy must not win over what is being stored now.
     dropCopy(design.id);
@@ -70,7 +70,7 @@ export function leaveCopy(design: Design): void {
 /** With `at` only the copy of that moment goes. */
 export function dropCopy(id: string, at?: number): void {
   try {
-    if (at === undefined || lastCopy(id)?.updatedAt === at) localStorage.removeItem(PREFIX + id);
+    if (at === undefined || lastCopy(id)?.updatedAt === at) localStorage.removeItem(PLACE.last + id);
   } catch {
     // Nothing can be stored here, so nothing is.
   }

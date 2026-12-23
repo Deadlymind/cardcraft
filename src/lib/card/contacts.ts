@@ -1,3 +1,5 @@
+import { joinName } from "./names";
+import { tidy } from "./tidy";
 import { FIELD_KEYS, type Details, type FieldKey } from "./types";
 
 /**
@@ -83,7 +85,7 @@ function contactOf(all: readonly Property[]): Contact {
   const instagram = link(/instagram\.com\//i, "instagram");
   const website = best(all.filter((one) => one.name !== "URL" || !/(linkedin|instagram|facebook|twitter|x)\.com\//i.test(one.value)), "URL");
   const found: Record<FieldKey, string> = {
-    name: value("FN") || line([line([given, middle, family]), suffix], ", "),
+    name: value("FN") || line([joinName(line([given, middle]), family ?? ""), suffix], ", "),
     title: value("TITLE") || value("ROLE"),
     company: parts(all.find((one) => one.name === "ORG")?.value ?? "")[0] ?? "",
     phone: plain(best(all, "TEL", ["fax", "homefax", "workfax", "otherfax", "pager"]).replace(/^tel:/i, "")),
@@ -96,7 +98,7 @@ function contactOf(all: readonly Property[]): Contact {
     // Written by this app: a handle without a network.
     social: plain(all.find((one) => one.name === "X-SOCIALPROFILE" && !one.marks.length)?.value ?? ""),
   };
-  return Object.fromEntries(FIELD_KEYS.flatMap((key) => (found[key] ? [[key, found[key].slice(0, 400)]] : [])));
+  return Object.fromEntries(FIELD_KEYS.flatMap((key) => (tidy(found[key], key).trim() ? [[key, tidy(found[key], key).trim().slice(0, 400)]] : [])));
 }
 
 /** Everybody in the file who has at least a name, a company or an address. */

@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { DesignNote } from "@/design/DesignSwitch";
 import { forgetVisitor } from "@/home/visitor";
 import { region, t } from "@/i18n";
 import { toast } from "@/kit";
 import { CardSvg } from "@/lib/card/card-svg";
 import { displayDesign } from "@/lib/card/presentation";
-import { deleteDesigns, hearCards, listDesigns, saveDesigns } from "@/lib/card/storage";
+import { clearCards, hearCards, listDesigns } from "@/lib/card/storage";
 import type { Design } from "@/lib/card/types";
 import { useMeasure } from "@/lib/card/use-measure";
 import { useLocale } from "@/use-locale";
@@ -24,7 +25,9 @@ export function Privacy() {
         </section>
         <section>
           <h2>What this browser stores</h2>
-          <p>So that you can close the tab and continue later, your cards are saved in this browser, with the details, the pictures and the people on them. The editor also remembers your units, which guides are shown, and which card was open last. The site keeps your language and your theme.</p>
+          <p>So that you can close the tab and continue later, your cards are saved in this browser, with the details, the pictures and the people on them. The editor also remembers your units, which guides are shown, the settings of your last export and which card was open last. The site keeps your language and your theme.</p>
+          <p>The classic design of CardCraft keeps its cards in this browser too. They appear here as copies, and what you change here does not change them there.</p>
+          <DesignNote />
           <p>If you use a shared computer, clear your cards when you are done.</p>
         </section>
         <section>
@@ -61,16 +64,15 @@ function Drawer() {
   }, []);
 
   const clear = async () => {
-    const before = cards ?? [];
     try {
-      await deleteDesigns(before.map(({ id }) => id));
+      const giveBack = await clearCards();
       forgetVisitor();
       toast.success(t("Your saved cards are gone from this browser."), {
         id: "cleared",
         duration: 20_000,
         action: {
           label: t("Undo"),
-          onClick: () => void saveDesigns(before).then(look, () => toast.error(t("They could not be put back. The storage of this browser may be full."), { id: "cleared" })),
+          onClick: () => void giveBack().then(look, () => toast.error(t("They could not be put back. The storage of this browser may be full."), { id: "cleared" })),
         },
       });
     } catch {
@@ -88,13 +90,13 @@ function Drawer() {
           <p>No cards. As soon as you change one in the editor, it is kept here.</p>
         ) : (
           <>
-            <p>These cards are read from the storage of your browser as you look at them. Nobody else can.</p>
+            <p>These cards are read from the storage of your browser as you look at them. Nobody else can. Clearing removes them from the classic design as well.</p>
             <button type="button" className="btn" onClick={() => void clear()} disabled={!cards}>
               Clear saved cards
             </button>
           </>
         )}
-        <p className="kept-more">Units, guides, language and theme stay until you clear the data of this site in your browser.</p>
+        <p className="kept-more">Your settings, language, theme and design stay until you clear the data of this site in your browser.</p>
       </div>
       <ul className="kept-cards" aria-busy={!cards}>
         {cards?.slice(0, 12).map((card) => {

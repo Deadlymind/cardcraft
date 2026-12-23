@@ -9,7 +9,8 @@ export interface LoadedImage {
 }
 
 const MAX_SIDE = 2400;
-export const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+/** More than any camera makes. What is kept is much smaller. */
+export const MAX_IMAGE_BYTES = 100 * 1024 * 1024;
 /** What the file field, a drop and a paste may bring. */
 export const IMAGE_TYPES = ".png,.jpg,.jpeg,.webp,.gif,.svg,.avif,image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif";
 
@@ -22,13 +23,43 @@ function readAsDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("The browser could not open this image"));
-    img.src = src;
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("The browser could not open this image"));
+    image.src = src;
   });
+  // Unpacked beside the page, so that a photo with many millions of pixels does not stop it.
+  await img.decode().catch(() => undefined);
+  return img;
+}
+
+/** What a picture really is, by its first bytes. The type and the name that come along are often wrong or missing. */
+export function pictureType(bytes: Uint8Array): string {
+  const head = String.fromCharCode(...bytes.subarray(0, 600));
+  if (head.startsWith("\xff\xd8\xff")) return "image/jpeg";
+  if (head.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
+  return /^(\xef\xbb\xbf)?\s*<(\?xml|!doctype svg|svg)/i.test(head) ? "image/svg+xml" : "";
+}
+
+/**
+ * Whether the numbers in a PNG are plain sRGB. A PDF takes them as they are and knows nothing of a colour profile,
+ * a gamma of its own or a rotation, all of which a browser applies.
+ */
+export function isPlainPng(bytes: Uint8Array): boolean {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let gamma = false;
+  let srgb = false;
+  if (bytes.length < 33 || bytes[24] > 8) return false;
+  for (let at = 8; at + 12 <= bytes.length; at += 12 + view.getUint32(at)) {
+    const kind = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+    if (kind === "iCCP" || kind === "cICP" || kind === "eXIf") return false;
+    if (kind === "sRGB") srgb = true;
+    if (kind === "gAMA") gamma = view.getUint32(at + 8) !== 45455;
+    if (kind === "IDAT" || kind === "IEND") break;
+  }
+  return srgb || !gamma;
 }
 
 /** An SVG without a width and a height has only a shape. Browsers disagree about its size, so it gets one. */
@@ -65,23 +96,27 @@ function canvasOf(width: number, height: number): [HTMLCanvasElement, CanvasRend
  * which is still more than 600 dpi across a business card.
  */
 export async function fileToImage(file: File | Blob): Promise<LoadedImage> {
-  if (file.size > MAX_IMAGE_BYTES) throw new Error("That image is larger than 25 MB");
-  // Files from some folders come without a type, only with their name.
-  const isVector = file.type === "image/svg+xml" || ("name" in file && /\.svg$/i.test(file.name));
-  const isJpeg = file.type === "image/jpeg";
-  const original = await readAsDataUrl(isVector ? new Blob([sizeSvg(await file.text())], { type: "image/svg+xml" }) : file);
-  const img = await loadImage(original);
-  const { naturalWidth: width, naturalHeight: height } = img;
-  if (!width || !height) throw new Error("The browser could not open this image");
-  const fits = Math.max(width, height) <= MAX_SIDE;
-  // Only PNGs pass through untouched. A JPEG is redrawn so that an EXIF rotation is baked in: the PDF
-  // embeds the raw pixels and would otherwise show the photo on its side. That also drops where it was taken.
-  if (fits && file.type === "image/png") return { src: original, naturalWidth: width, naturalHeight: height };
-  const scale = isVector || !fits ? MAX_SIDE / Math.max(width, height) : 1;
-  const [canvas, ctx] = canvasOf(width * scale, height * scale);
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const src = await readAsDataUrl(await picture(canvas, isJpeg ? "image/jpeg" : "image/png", 0.92));
-  return { src, naturalWidth: canvas.width, naturalHeight: canvas.height };
+  if (file.size > MAX_IMAGE_BYTES) throw new Error("That image is larger than 100 MB");
+  const named = file.type === "image/svg+xml" || ("name" in file && /\.svg$/i.test(file.name));
+  const type = pictureType(new Uint8Array(await file.slice(0, 600).arrayBuffer())) || (named ? "image/svg+xml" : "");
+  const isVector = type === "image/svg+xml";
+  const address = URL.createObjectURL(isVector ? new Blob([sizeSvg(await file.text())], { type }) : file);
+  try {
+    const img = await loadImage(address);
+    const { naturalWidth: width, naturalHeight: height } = img;
+    if (!width || !height) throw new Error("The browser could not open this image");
+    const fits = Math.max(width, height) <= MAX_SIDE;
+    // Only plain PNGs pass through untouched. A JPEG is redrawn so that an EXIF rotation is baked in: the PDF
+    // embeds the raw pixels and would otherwise show the photo on its side. That also drops where it was taken.
+    if (fits && type === "image/png" && isPlainPng(new Uint8Array(await file.arrayBuffer()))) return { src: await readAsDataUrl(new Blob([file], { type })), naturalWidth: width, naturalHeight: height };
+    const scale = isVector || !fits ? MAX_SIDE / Math.max(width, height) : 1;
+    const [canvas, ctx] = canvasOf(width * scale, height * scale);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const src = await readAsDataUrl(await picture(canvas, type === "image/jpeg" ? "image/jpeg" : "image/png", 0.92));
+    return { src, naturalWidth: canvas.width, naturalHeight: canvas.height };
+  } finally {
+    URL.revokeObjectURL(address);
+  }
 }
 
 /** Cuts a part out of a stored picture, in the same format. */

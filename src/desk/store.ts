@@ -43,6 +43,8 @@ export interface DeskState {
   /** The detail that somebody is writing. The mat shows where it stands. */
   hint: FieldKey | null;
   window: Pane | null;
+  /** A table from a file whose columns somebody has to look at first. */
+  table: { text: string; name: string } | null;
   saved: Saved;
   /** The card that was open last has been read, or there was none. */
   opened: boolean;
@@ -63,6 +65,7 @@ const first: DeskState = {
   checking: false,
   hint: null,
   window: null,
+  table: null,
   saved: { at: null, pending: false, refused: false },
   opened: false,
   touched: false,
@@ -172,7 +175,7 @@ export function letGo(): void {
 /** Lays another card on the mat, with nothing to undo. */
 export function lay(design: Design, more: Partial<DeskState> = {}): void {
   held = null;
-  put({ line: begin(design), side: "front", picked: [], writing: null, person: null, checking: false, hint: null, ...more });
+  put({ line: begin(design), side: "front", picked: [], writing: null, person: null, checking: false, hint: null, table: null, ...more });
 }
 
 // ---------------------------------------------------------------------------------------------

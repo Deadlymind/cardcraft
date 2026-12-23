@@ -3,7 +3,7 @@ import type { Design, Side } from "./types";
 
 const cardMessages = new Set([
   "Could not read the file", "Could not open that image", "The browser could not open this image",
-  "That image is larger than 25 MB", "Canvas is not available in this browser", "Could not render the card",
+  "That image is larger than 100 MB", "Canvas is not available in this browser", "Could not render the card",
   "Could not rasterise the card", "Could not encode the PNG", "Could not load the font",
   "This card is too large for the chosen paper",
 ]);

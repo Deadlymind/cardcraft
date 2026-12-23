@@ -55,6 +55,15 @@ export function boundsOf(b: Box): Bounds {
   };
 }
 
+/** The bounds of a turned ellipse. They are smaller than those of its box. */
+export function boundsOfEllipse(b: Box): Bounds {
+  const c = centerOf(b);
+  const a = (b.rotation * Math.PI) / 180;
+  const across = Math.hypot((b.w / 2) * Math.cos(a), (b.h / 2) * Math.sin(a));
+  const down = Math.hypot((b.w / 2) * Math.sin(a), (b.h / 2) * Math.cos(a));
+  return { x1: c.x - across, y1: c.y - down, x2: c.x + across, y2: c.y + down };
+}
+
 export function unionBounds(list: Bounds[]): Bounds | null {
   if (list.length === 0) return null;
   return {
@@ -67,6 +76,24 @@ export function unionBounds(list: Bounds[]): Bounds | null {
 
 export function boundsIntersect(a: Bounds, b: Bounds): boolean {
   return a.x1 <= b.x2 && a.x2 >= b.x1 && a.y1 <= b.y2 && a.y2 >= b.y1;
+}
+
+/** The area that two convex shapes have in common. Their corners go round in the same direction. */
+export function commonArea(a: readonly Point[], b: readonly Point[]): number {
+  let shape = [...a];
+  for (let i = 0; i < b.length && shape.length; i++) {
+    const [from, to] = [b[i], b[(i + 1) % b.length]];
+    const side = (p: Point) => (to.x - from.x) * (p.y - from.y) - (to.y - from.y) * (p.x - from.x);
+    shape = shape.flatMap((p, k) => {
+      const next = shape[(k + 1) % shape.length];
+      const [here, there] = [side(p), side(next)];
+      const kept = here >= 0 ? [p] : [];
+      if (here >= 0 === there >= 0) return kept;
+      const part = here / (here - there);
+      return [...kept, { x: p.x + (next.x - p.x) * part, y: p.y + (next.y - p.y) * part }];
+    });
+  }
+  return Math.abs(shape.reduce((sum, p, k) => sum + p.x * shape[(k + 1) % shape.length].y - shape[(k + 1) % shape.length].x * p.y, 0)) / 2;
 }
 
 export function normalizeAngle(degrees: number): number {

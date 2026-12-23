@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { initialsOf, isRendered, layoutText, lineWidth, resolveText, textDirection } from "./text";
 import { measure } from "./testing/measure";
-import { EMPTY_DETAILS, type TextElement } from "./types";
+import { type Details, EMPTY_DETAILS, type FieldKey, type TextElement } from "./types";
 
 const el = (change: Partial<TextElement> = {}): TextElement => ({ id: "t", type: "text", x: 0, y: 0, w: 100, h: 10, rotation: 0, opacity: 1, text: "", font: "dm-sans", weight: 400, size: 10, color: "#000000", spacing: 0, lineHeight: 1.2, align: "left", ...change });
 
@@ -62,6 +62,19 @@ describe("what a text shows", () => {
     expect(resolveText(el({ field: "name", text: "ignored" }), details)).toBe("Mira Okafor");
     expect(resolveText(el({ initials: "name" }), details)).toBe("MO");
     expect(resolveText(el({ text: "Hello", upper: true }), details)).toBe("HELLO");
+  });
+  it("has the capitals of its language, whatever the device speaks", () => {
+    const loud = (field: FieldKey, own: Partial<Details>, font = "dm-sans") => resolveText(el({ field, upper: font !== "bebas-neue" || undefined, font }), { ...EMPTY_DETAILS, ...own });
+    expect(loud("name", { name: "İsmail Kılıç" })).toBe("İSMAİL KILIÇ");
+    expect(loud("name", { name: "Ali Demir", address: "Beyoğlu, İstanbul" })).toBe("ALİ DEMİR");
+    expect(loud("name", { name: "Ali Demir", address: "Beyoğlu, İstanbul" }, "bebas-neue")).toBe("ALİ DEMİR");
+    expect(loud("name", { name: "William Fox", address: "Beyoğlu, İstanbul" })).toBe("WILLIAM FOX");
+    // Somebody with a Turkish name can work in Berlin.
+    expect(loud("company", { name: "Ali Yıldız", company: "Berlin Digital" })).toBe("BERLIN DIGITAL");
+    expect(loud("name", { name: "Ελένη Παπαδοπούλου" })).toBe("ΕΛΕΝΗ ΠΑΠΑΔΟΠΟΥΛΟΥ");
+    expect(loud("name", { name: "Jörg Großmann-Núñez" })).toBe("JÖRG GROSSMANN-NÚÑEZ");
+    expect(loud("name", { name: "Ida Marlow" }, "bebas-neue")).toBe("Ida Marlow");
+    expect(initialsOf("ilker İnan")).toBe("İİ");
   });
   it("is nothing while its detail is empty", () => {
     expect(isRendered(el({ field: "company" }), details)).toBe(false);

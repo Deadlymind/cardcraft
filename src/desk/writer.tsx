@@ -5,7 +5,7 @@ import { boxOf } from "@/lib/card/extent";
 import { cardFontStack, fontMetrics } from "@/lib/card/fonts";
 import { patchElements, removeElements } from "@/lib/card/ops";
 import { writeDetail } from "@/lib/card/team";
-import { layoutText, resolveText } from "@/lib/card/text";
+import { capitalsIn, layoutText, resolveText } from "@/lib/card/text";
 import { FIELD_LABELS, type TextElement } from "@/lib/card/types";
 import type { Frame } from "./camera";
 import { desk, edit, thePerson, write } from "./store";
@@ -21,9 +21,11 @@ export function Writer({ el, frame }: { el: TextElement; frame: Frame }) {
   const value = el.field ? shown.details[el.field] : el.text;
   const layout = layoutText(el, resolveText(el, shown.details), measure);
   const box = boxOf(el, shown, measure);
+  // The page makes capitals after the rules of this language, as the card does.
+  const capitals = capitalsIn(value, shown.details);
   const { s, ox, oy } = frame;
   // The engine keeps the baseline of the full size when a long line is made smaller. A page would centre it.
-  const { ascent, descent } = fontMetrics(layout.key);
+  const { ascent, descent } = fontMetrics(layout.face.key);
   const baseline = (layout.lineHeight - (ascent + descent) * layout.size) / 2 + ascent * layout.size;
 
   useEffect(() => {
@@ -50,14 +52,14 @@ export function Writer({ el, frame }: { el: TextElement; frame: Frame }) {
     top: oy + (el.y + layout.firstBaseline - baseline) * s,
     width: el.w * s,
     height: Math.max(layout.height, layout.lineHeight) * s,
-    fontFamily: cardFontStack(el.font),
-    fontWeight: el.weight,
+    fontFamily: cardFontStack(layout.face.font),
+    fontWeight: layout.face.weight,
     fontSize: layout.size * s,
     lineHeight: `${layout.lineHeight * s}px`,
     letterSpacing: layout.spacing * s,
     fontKerning: el.kern ? "normal" : "none",
     textAlign: el.align,
-    textTransform: el.upper ? "uppercase" : undefined,
+    textTransform: el.upper || layout.face.capitals ? "uppercase" : undefined,
     color: el.color,
     whiteSpace: el.fit ? "pre" : undefined,
     transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
@@ -70,6 +72,7 @@ export function Writer({ el, frame }: { el: TextElement; frame: Frame }) {
       data-free=""
       data-user-content=""
       dir="auto"
+      lang={capitals === "en" ? undefined : capitals}
       rows={1}
       spellCheck={false}
       autoCapitalize="off"

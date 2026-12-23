@@ -18,10 +18,10 @@ describe("the card of the home page", () => {
 
   it("is not taken from something that is no card", () => {
     for (const held of ["", "[]", "{}", "null", '{"name":1,"title":"x"}', "{"]) {
-      kept.set("cardcraft:hand", held);
+      kept.set("cardcraft.mat.hand", held);
       expect(takeOver(), held).toBeNull();
     }
-    kept.set("cardcraft:hand", JSON.stringify({ name: "N".repeat(400), title: "T", paper: "gold" }));
+    kept.set("cardcraft.mat.hand", JSON.stringify({ name: "N".repeat(400), title: "T", paper: "gold" }));
     expect(takeOver()).toEqual({ name: "N".repeat(60), title: "T", paper: "white" });
   });
 

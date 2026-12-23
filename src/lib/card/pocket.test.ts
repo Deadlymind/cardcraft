@@ -68,7 +68,7 @@ describe("the copy of a closing page", () => {
     leaveCopy(design);
     leaveCopy({ ...withPictures(...Array.from({ length: 20 }, () => picture("s", 39_000))), id: design.id });
     expect(leftBehind()).toEqual([]);
-    place[`cardcraft:last:${design.id}`] = "{ torn";
+    place[`cardcraft.mat.last.${design.id}`] = "{ torn";
     expect(lastCopy(design.id)).toBeNull();
   });
 });

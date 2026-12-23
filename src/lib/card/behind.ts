@@ -94,14 +94,21 @@ export function colorBehind(design: Design, side: SideKey, place: number, point:
   return color;
 }
 
-/** The first element above this place that hides the point, if there is one. */
-export function coveredBy(design: Design, side: SideKey, place: number, point: Point, look?: PictureLook): CardElement | null {
+/** What becomes of colours at a point below everything that lies above this place, and the element that changes them most. */
+export function seenThrough(design: Design, side: SideKey, place: number, point: Point, colors: readonly Rgb[], look?: PictureLook): { colors: readonly Rgb[]; by: CardElement | null } {
+  let seen = colors;
+  let by: CardElement | null = null;
+  let most = 0;
   for (const el of design[side].elements.slice(place + 1)) {
     if (!isRendered(el, design.details)) continue;
     const paint = paintAt(el, point, look);
-    if (paint && paint !== "unknown" && paint.alpha >= 0.85) return el;
+    if (!paint) continue;
     // A JPEG has no holes, so it hides what is below it, whatever it shows.
-    if (paint === "unknown" && el.type === "image" && el.opacity >= 0.85 && /^data:image\/jpeg|\.jpg$/.test(el.src.slice(0, 40))) return el;
+    const hides = paint === "unknown" ? (el.type === "image" && /^data:image\/jpeg|\.jpg$/.test(el.src.slice(0, 40)) ? el.opacity : 0) : paint.alpha;
+    if (!hides) continue;
+    const color: Rgb = paint === "unknown" ? [0.5, 0.5, 0.5] : paint.color;
+    seen = seen.map((below) => over(color, hides, below));
+    if (hides > most) [most, by] = [hides, el];
   }
-  return null;
+  return { colors: seen, by };
 }

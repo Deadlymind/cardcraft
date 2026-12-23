@@ -47,8 +47,11 @@ export function separatorOf(text: string): string {
 }
 
 export function readTable(source: string): Row[] {
-  const text = source.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
-  const separator = separatorOf(text);
+  const whole = source.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
+  // A first line for Excel only: "sep=;" names the sign between the cells.
+  const told = /^"?sep=(.)"?[;,\t]*\n/i.exec(whole);
+  const text = told ? whole.slice(told[0].length) : whole;
+  const separator = told ? told[1] : separatorOf(text);
   const rows: Row[] = [];
   let row: Row = [];
   let cell = "";

@@ -53,8 +53,8 @@ function TextNode({ el, details, measure, paint }: { el: TextElement; details: D
   const anchorX = el.align === "left" ? el.x : el.align === "center" ? el.x + el.w / 2 + layout.spacing / 2 : el.x + el.w + layout.spacing;
   return (
     <text
-      fontFamily={cardFontStack(el.font)}
-      fontWeight={layout.key.slice(layout.key.lastIndexOf("-") + 1)}
+      fontFamily={cardFontStack(layout.face.font)}
+      fontWeight={layout.face.weight}
       fontSize={layout.size}
       fill={paint ?? el.color}
       letterSpacing={layout.spacing || undefined}

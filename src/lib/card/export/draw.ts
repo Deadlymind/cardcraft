@@ -1,6 +1,6 @@
-import type { PDFDocument, PDFFont, PDFImage, PDFName, PDFOperator, PDFPage } from "pdf-lib";
+import type { PDFDocument, PDFFont, PDFImage, PDFName, PDFOperator, PDFPage, PDFRef } from "pdf-lib";
 import { hexToRgb } from "../color";
-import { cardFontStack, fontKey } from "../fonts";
+import { cardFontStack } from "../fonts";
 import { coverRect, gradientLine, imageRadius } from "../geometry";
 import { isOutOfSight, visiblePart } from "../hidden";
 import { iconPath } from "../icons";
@@ -27,16 +27,25 @@ export interface PdfContext {
   doc: PDFDocument;
   fonts: Map<string, PDFFont>;
   pairs: Map<string, PairFont>;
-  charsets: Map<string, Set<number>>;
   images: Map<string, PDFImage>;
   crops: Map<string, Promise<string>>;
+  /** Words that the browser has drawn, see `shapedTextOps`. */
+  stencils: Map<string, PDFRef>;
   /** Resource names already registered on each page, so a font or picture is listed once. */
   names: WeakMap<PDFPage, Map<string, PDFName>>;
-  /** Characters that none of the fonts could draw. */
-  missing: Set<string>;
-  rasterizedText: boolean;
   /** Draws everything in solid black, for the plate of a foil or a raised finish. */
   plate: boolean;
+}
+
+/**
+ * The font library reads ten bytes into every letter, also into an empty one at the very end of the file. Space Grotesk
+ * and Bebas Neue end like that, and no card with them could be exported. A few empty bytes behind the last table are
+ * outside of everything a font names.
+ */
+function withRoom(file: ArrayBuffer): Uint8Array {
+  const bytes = new Uint8Array(file.byteLength + 16);
+  bytes.set(new Uint8Array(file));
+  return bytes;
 }
 
 /** One context for all cards of a file: every font and picture is embedded once. */
@@ -44,23 +53,21 @@ export async function createContext(designs: readonly Design[]): Promise<PdfCont
   const [lib, fontkitModule] = await Promise.all([import("pdf-lib"), import("@pdf-lib/fontkit")]);
   const doc = await lib.PDFDocument.create();
   doc.registerFontkit(fontkitModule.default);
-  const keys = [...new Set(designs.flatMap(usedFontKeys))];
+  const keys = [...new Set(designs.flatMap((design) => usedFontKeys(design)))];
   await ensureArtworkFonts(designs, keys);
-  const kerned = new Set(designs.flatMap((design) => [...design.front.elements, ...design.back.elements]).flatMap((el) => (el.type === "text" && el.kern ? [fontKey(el.font, el.weight)] : [])));
+  const kerned = new Set(designs.flatMap((design) => usedFontKeys(design, true)));
   const fonts = new Map<string, PDFFont>();
   const pairs = new Map<string, PairFont>();
-  const charsets = new Map<string, Set<number>>();
   const kit = fontkitModule.default as unknown as { create(bytes: Uint8Array): PairFont };
   for (const key of keys) {
-    const bytes = await fontBytes(key);
+    const bytes = withRoom(await fontBytes(key));
     // Whole fonts are embedded and ligatures are switched off, so the text is set exactly like the
     // editor's and stays selectable and searchable.
     const font = await doc.embedFont(bytes, { subset: false, features: { ...FEATURES, kern: false } });
     fonts.set(key, font);
-    charsets.set(key, new Set(font.getCharacterSet()));
-    if (kerned.has(key)) pairs.set(key, kit.create(new Uint8Array(bytes)));
+    if (kerned.has(key)) pairs.set(key, kit.create(bytes));
   }
-  return { lib, doc, fonts, pairs, charsets, images: new Map(), crops: new Map(), names: new WeakMap(), missing: new Set(), rasterizedText: false, plate: false };
+  return { lib, doc, fonts, pairs, images: new Map(), crops: new Map(), stencils: new Map(), names: new WeakMap(), plate: false };
 }
 
 const KAPPA = 0.5522847498;
@@ -97,10 +104,10 @@ function ellipsePath(lib: Lib, cx: number, cy: number, rx: number, ry: number): 
   ];
 }
 
+/** A plate is black ink alone, not a mix of three colours. Black and grey on the card are grey in the file for the same reason: small letters stay sharp. */
 function colorOf(ctx: PdfContext, hex: string) {
   const [r, g, b] = hexToRgb(hex);
-  // A plate is black ink alone, not a mix of three colours.
-  return ctx.plate ? ctx.lib.cmyk(0, 0, 0, 1) : ctx.lib.rgb(r, g, b);
+  return ctx.plate ? ctx.lib.cmyk(0, 0, 0, 1) : r === g && g === b ? ctx.lib.grayscale(r) : ctx.lib.rgb(r, g, b);
 }
 const fillColor = (ctx: PdfContext, hex: string): PDFOperator => ctx.lib.setFillingColor(colorOf(ctx, hex));
 const strokeColor = (ctx: PdfContext, hex: string): PDFOperator => ctx.lib.setStrokingColor(colorOf(ctx, hex));
@@ -211,39 +218,64 @@ async function drawBackground(ctx: PdfContext, page: PDFPage, design: Design, ba
   }
 }
 
+const PRINT_DOTS = 1200;
+/** What a browser on a small phone can still hold. */
+const MOST_PIXELS = 12_000_000;
+
+/** One bit for each dot, on where the canvas is more than half covered. */
+function stencilOf(canvas: HTMLCanvasElement, pen: CanvasRenderingContext2D): Uint8Array {
+  const { width, height } = canvas;
+  const { data } = pen.getImageData(0, 0, width, height);
+  const row = Math.ceil(width / 8);
+  const bits = new Uint8Array(row * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3] > 127) bits[y * row + (x >> 3)] |= 128 >> (x & 7);
+  return bits;
+}
+
 /**
- * pdf-lib cannot apply the browser's script shaping or use system fallback fonts.
- * Render just the affected text box at 600 dpi, retaining the existing PDF
- * rotation and opacity. Bound the canvas for unusually large imported elements.
+ * Words that a PDF library cannot set: joined scripts, and letters that only the typefaces of the device have. The
+ * browser draws them as a stencil with 1200 dots to the inch. A stencil has no shades of its own, so it is printed in
+ * the plain ink of the text, as sharp as a printer gets. Only emoji bring their own colours, and become a picture.
  */
 async function shapedTextOps(ctx: PdfContext, page: PDFPage, el: TextElement, layout: TextLayout): Promise<PDFOperator[]> {
+  const { lib, doc } = ctx;
   const padding = layout.size;
-  const width = Math.max(el.w, ...layout.lines.map((line) => lineWidth(line, el, browserMeasure, layout.size)));
+  const width = Math.max(el.w, ...layout.lines.map((line) => lineWidth(line, el, browserMeasure, layout.size, layout.face.key)));
   const w = width + padding * 2;
   const h = layout.height + padding * 2;
-  const scale = Math.min(600 / 72, 4096 / w, 4096 / h);
+  const coloured = /\p{Emoji_Presentation}|\ufe0f/u.test(layout.lines.join(""));
+  const scale = Math.min((coloured ? PRINT_DOTS / 2 : PRINT_DOTS) / 72, 8192 / w, 8192 / h, Math.sqrt(MOST_PIXELS / (w * h)));
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(w * scale);
   canvas.height = Math.ceil(h * scale);
-  const pen = canvas.getContext("2d");
+  const pen = canvas.getContext("2d", { willReadFrequently: true });
   if (!pen) throw new Error("Canvas is not available in this browser");
   const anchor = el.align === "left" ? 0 : el.align === "center" ? 0.5 : 1;
-  const weight = layout.key.slice(layout.key.lastIndexOf("-") + 1);
   pen.scale(scale, scale);
-  pen.font = `${weight} ${layout.size}px ${cardFontStack(el.font)}`;
+  pen.font = `${layout.face.weight} ${layout.size}px ${cardFontStack(layout.face.font)}`;
   pen.fontKerning = el.kern ? "normal" : "none";
   pen.letterSpacing = `${layout.spacing}px`;
-  pen.fillStyle = ctx.plate ? "#000000" : el.color;
+  pen.fillStyle = coloured && !ctx.plate ? el.color : "#000000";
   pen.textAlign = el.align;
   layout.lines.forEach((line, i) => {
     pen.direction = textDirection(line);
     pen.fillText(line, padding + (width + layout.spacing) * anchor, padding + layout.firstBaseline + i * layout.lineHeight);
   });
-  const src = canvas.toDataURL("image/png");
-  const image = await embedImage(ctx, src);
-  if (!image) throw new Error("Could not render the card");
-  ctx.rasterizedText = true;
-  return drawImageOps(ctx.lib, imageName(ctx, page, src, image), { x: el.x - padding + (el.w - width) * anchor, y: el.y - padding, w: canvas.width / scale, h: canvas.height / scale });
+  const place = { x: el.x - padding + (el.w - width) * anchor, y: el.y - padding, w: canvas.width / scale, h: canvas.height / scale };
+  if (coloured && !ctx.plate) {
+    const src = canvas.toDataURL("image/png");
+    const image = await embedImage(ctx, src);
+    if (!image) throw new Error("Could not render the card");
+    return drawImageOps(lib, imageName(ctx, page, src, image), place);
+  }
+  const key = JSON.stringify([layout, el.align, el.w, el.kern]);
+  let ref = ctx.stencils.get(key);
+  if (!ref) {
+    ref = doc.context.register(doc.context.flateStream(stencilOf(canvas, pen), { Type: "XObject", Subtype: "Image", Width: canvas.width, Height: canvas.height, BitsPerComponent: 1, ImageMask: true, Decode: [1, 0] }));
+    ctx.stencils.set(key, ref);
+  }
+  const stencil = ref;
+  return [fillColor(ctx, el.color), ...drawImageOps(lib, resourceName(ctx, page, `stencil:${key}`, () => page.node.newXObject("Image", stencil)), place)];
 }
 
 /** The glyphs of a line, their width at size 1, and the operator that shows them. Pairs move closer where the font says so. */
@@ -269,25 +301,25 @@ export function setLine(ctx: Pick<PdfContext, "lib" | "doc">, font: PDFFont, pai
   return { width: width / pairs.unitsPerEm, show: lib.PDFOperator.of(lib.PDFOperatorNames.ShowTextAdjusted, [parts]) };
 }
 
+/** Scripts whose letters join or change their places, and accents that have to be put above a letter. */
+const shaped = /[\u0590-\u09ff]|\p{Mark}/u;
+
 async function textOps(ctx: PdfContext, page: PDFPage, el: TextElement, text: TextLayout): Promise<PDFOperator[]> {
   const { lib } = ctx;
-  const font = ctx.fonts.get(text.key);
-  const charset = ctx.charsets.get(text.key);
-  if (!font || !charset) return [];
-  const content = text.lines.join("");
-  if (typeof document !== "undefined" && (/[\u0590-\u09ff]/u.test(content) || Array.from(content).some((ch) => !charset.has(ch.codePointAt(0)!)))) return shapedTextOps(ctx, page, el, text);
+  const { key, lacks } = text.face;
+  const font = ctx.fonts.get(key);
+  if (!font) return [];
+  if (typeof document !== "undefined" && (lacks.length || shaped.test(text.lines.join("")))) return shapedTextOps(ctx, page, el, text);
   const ops = [
     lib.concatTransformationMatrix(1, 0, 0, -1, 0, 0),
     lib.beginText(),
-    lib.setFontAndSize(fontName(ctx, page, text.key, font), text.size),
+    lib.setFontAndSize(fontName(ctx, page, key, font), text.size),
     fillColor(ctx, el.color),
     lib.setCharacterSpacing(text.spacing),
   ];
-  text.lines.forEach((raw, i) => {
-    const line = raw.replace(/\t/g, " ");
+  text.lines.forEach((line, i) => {
     if (!line) return;
-    for (const ch of line) if (!charset.has(ch.codePointAt(0)!)) ctx.missing.add(ch);
-    const { width: unit, show } = setLine(ctx, font, el.kern ? ctx.pairs.get(text.key) : undefined, line);
+    const { width: unit, show } = setLine(ctx, font, el.kern ? ctx.pairs.get(key) : undefined, line);
     const width = unit * text.size + Math.max(0, Array.from(line).length - 1) * text.spacing;
     const x = el.align === "left" ? el.x : el.align === "center" ? el.x + (el.w - width) / 2 : el.x + el.w - width;
     ops.push(lib.setTextMatrix(1, 0, 0, 1, x, -(el.y + text.firstBaseline + i * text.lineHeight)), show);

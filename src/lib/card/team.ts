@@ -1,5 +1,8 @@
+import { guessColumns, isHeader, type Meaning, missing, nothing, plain, PLACE_PARTS, type PlacePart, readHeader } from "./columns";
+import { isTurned, joinName, turned } from "./names";
 import { setDetail } from "./ops";
 import type { Row } from "./table";
+import { tidy } from "./tidy";
 import { FIELD_KEYS, uid, type Design, type Details, type FieldKey, type Person, type Team } from "./types";
 
 /**
@@ -11,128 +14,126 @@ import { FIELD_KEYS, uid, type Design, type Details, type FieldKey, type Person,
 export const MOST_PEOPLE = 500;
 export const MOST_COPIES = 250;
 
-/** What a column of somebody's table may be called, in the languages of the site. Compared without case, accents and signs. */
-const names: Record<FieldKey, string[]> = {
-  name: ["name", "full name", "display name", "person", "employee", "contact", "nom", "nom complet", "nombre", "nombre completo", "nome", "nome completo", "vollstandiger name", "mitarbeiter", "naam", "volledige naam", "imie i nazwisko", "ad soyad", "isim", "imya", "fio", "имя", "фио", "імя", "піб", "الاسم", "नाम", "নাম", "nama", "ho ten", "ho va ten", "氏名", "名前", "이름", "성명", "姓名", "名字", "نام"],
-  title: ["title", "job title", "job", "role", "position", "function", "titre", "poste", "fonction", "cargo", "puesto", "ruolo", "mansione", "funzione", "funcao", "titel", "jobtitel", "funktion", "functie", "stanowisko", "unvan", "gorev", "должность", "посада", "المسمى الوظيفي", "الوظيفة", "पद", "পদবি", "jabatan", "chuc danh", "chuc vu", "役職", "肩書き", "職種", "직함", "직책", "职位", "职务", "عہدہ"],
-  company: ["company", "organisation", "organization", "studio", "firm", "employer", "entreprise", "societe", "empresa", "azienda", "societa", "firma", "unternehmen", "bedrijf", "sirket", "компания", "компанія", "الشركة", "कंपनी", "কোম্পানি", "perusahaan", "cong ty", "会社", "会社名", "회사", "公司", "کمپنی"],
-  phone: ["phone", "phone number", "telephone", "tel", "mobile", "cell", "mobile phone", "work phone", "business phone", "telefono", "telefone", "telefon", "telefonnummer", "handy", "mobil", "movil", "portable", "telefoon", "cellulare", "celular", "numer telefonu", "телефон", "الهاتف", "फोन", "ফোন", "telepon", "dien thoai", "電話", "電話番号", "전화", "전화번호", "电话", "手机", "فون"],
-  email: ["email", "e mail", "mail", "email address", "e mail address", "courriel", "correo", "correo electronico", "posta elettronica", "e mail adresse", "emailadres", "e posta", "eposta", "почта", "электронная почта", "пошта", "البريد الإلكتروني", "ईमेल", "ইমেইল", "surel", "メール", "メールアドレス", "이메일", "邮箱", "电子邮件", "ای میل"],
-  website: ["website", "web", "web site", "url", "site", "homepage", "site web", "sitio web", "pagina web", "sito", "sito web", "webseite", "strona", "strona internetowa", "web sitesi", "сайт", "الموقع", "वेबसाइट", "ওয়েবসাইট", "situs", "trang web", "ウェブサイト", "웹사이트", "网站", "网址", "ویب سائٹ"],
-  address: ["address", "street", "location", "office", "adresse", "direccion", "indirizzo", "endereco", "adres", "anschrift", "адрес", "адреса", "العنوان", "पता", "ঠিকানা", "alamat", "dia chi", "住所", "주소", "地址", "پتہ"],
-  tagline: ["tagline", "slogan", "motto", "line", "claim", "eslogan", "haslo", "слоган", "キャッチコピー", "슬로건", "标语"],
-  linkedin: ["linkedin", "linked in", "linkedin url", "linkedin profile"],
-  instagram: ["instagram", "insta", "ig"],
-  social: ["handle", "social", "other handle", "twitter", "x", "mastodon", "bluesky", "threads", "tiktok", "github"],
-};
-const first = ["first name", "firstname", "given name", "forename", "prenom", "nombre de pila", "vorname", "voornaam", "imie", "ad", "имя", "ім я", "nome proprio", "名"];
-const last = ["last name", "lastname", "surname", "family name", "nom de famille", "apellido", "apellidos", "cognome", "sobrenome", "nachname", "achternaam", "nazwisko", "soyad", "фамилия", "прізвище", "姓"];
-const copies = ["copies", "count", "quantity", "qty", "amount", "number of cards", "exemplaires", "cantidad", "copias", "copie", "anzahl", "menge", "stuckzahl", "aantal", "liczba", "adet", "количество", "кількість", "العدد", "jumlah", "so luong", "枚数", "수량", "数量"];
-
-/** "E-Mail" and "é_mail" become "e mail". */
-export const plain = (text: string): string =>
-  text
-    .normalize("NFD")
-    .replace(/(?<=[a-z])\p{Mark}+/giu, "")
-    .normalize("NFC")
-    .toLowerCase()
-    .replace(/[^\p{Letter}\p{Mark}\p{Number}]+/gu, " ")
-    .trim();
-
-export type Meaning = FieldKey | "first" | "last" | "copies" | null;
-
-/** What the columns of a table mean, from their names. */
-export function readHeader(header: readonly string[]): Meaning[] {
-  const taken = new Set<Meaning>();
-  const claim = (meaning: Meaning): Meaning => {
-    if (meaning === null || taken.has(meaning)) return null;
-    taken.add(meaning);
-    return meaning;
-  };
-  const words = header.map(plain);
-  const hasLast = words.some((word) => last.includes(word));
-  return words.map((word) => {
-    if (!word) return null;
-    if (hasLast && first.includes(word)) return claim("first");
-    if (last.includes(word)) return claim("last");
-    if (copies.includes(word)) return claim("copies");
-    // "Nom" and "Name" beside a first name are the family name.
-    const field = FIELD_KEYS.find((key) => names[key].includes(word)) ?? FIELD_KEYS.find((key) => names[key].some((name) => name.length > 4 && word.startsWith(`${name} `)));
-    if (field) return claim(field);
-    return first.includes(word) ? claim("first") : null;
-  });
-}
-
-const looks: [FieldKey, RegExp][] = [
-  ["email", /^[^\s@]+@[^\s@]+\.[^\s@]+$/],
-  ["linkedin", /linkedin\.com\//i],
-  ["instagram", /instagram\.com\//i],
-  ["website", /^(https?:\/\/|www\.)\S+$|^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i],
-  ["phone", /^\+?[\d\s().\/-]{6,}$/],
-];
-
-/** What the columns mean when the table has no names for them, from what is in the cells. */
-export function guessColumns(rows: readonly Row[]): Meaning[] {
-  const width = Math.max(0, ...rows.map((row) => row.length));
-  const taken = new Set<Meaning>();
-  const found: Meaning[] = Array.from({ length: width }, (_, column) => {
-    const cells = rows.map((row) => (row[column] ?? "").trim()).filter(Boolean);
-    const hit = cells.length ? looks.find(([field, look]) => !taken.has(field) && cells.filter((cell) => look.test(cell)).length > cells.length / 2) : undefined;
-    if (!hit) return null;
-    taken.add(hit[0]);
-    return hit[0];
-  });
-  // What is left is words: the name comes first, then the job, then the company.
-  for (const field of ["name", "title", "company"] as const) {
-    const free = found.findIndex((meaning, column) => meaning === null && rows.some((row) => (row[column] ?? "").trim()));
-    if (free >= 0) found[free] = field;
-  }
-  return found;
-}
-
+/** How somebody's table was understood. */
 export interface ReadTeam {
   team: Team;
-  /** Columns that match no detail of a card, by their name or number. */
+  /** The row with the names of the columns, if there is one. */
+  header: Row | null;
+  /** What each column was taken for, and one of its cells to know it by. */
+  meanings: Meaning[];
+  samples: string[];
+  /** Filled columns that match no detail of a card, by their name or number. */
   ignored: string[];
+  /** Whether every column says by its name what it holds. If not, somebody should look at them. */
+  clear: boolean;
   /** Rows without a name or any other detail. */
   empty: number;
   /** Rows beyond the most this app takes. */
   tooMany: number;
+  /** Phone numbers of which a spreadsheet has kept only the first digits: "4.47911E+11". */
+  shortened: string[];
+  /** People for whom the table asks for more cards than one person can have here. */
+  clipped: number;
+  /** A name that stood the other way round, before and after: "Byron, Ada" and "Ada Byron". */
+  around: readonly [before: string, after: string] | null;
+}
+
+/** What somebody has said about the table, when the app has not understood all of it. */
+export interface TeamChoice {
+  meanings?: readonly Meaning[];
+  /** Whether the first row names the columns. */
+  header?: boolean;
 }
 
 /** One name from up to three columns. "Name" beside a first name is the family name, unless it holds both already. */
-function wholeName(name: string, given: string, family: string): string {
-  if (given && family) return `${given} ${family}`;
+function wholeName(name: string, given: string, family: string, familyAhead: boolean): string {
+  if (given && family) return joinName(given, family, familyAhead);
   const other = given || family;
   if (!name || !other || name.toLowerCase().includes(other.toLowerCase())) return name || other;
-  return given ? `${given} ${name}` : `${name} ${family}`;
+  return given ? joinName(given, name, familyAhead) : joinName(name, family, familyAhead);
 }
 
-/** Turns a table into people. The first row counts as names of the columns when it reads like that. */
-export function readTeam(rows: readonly Row[]): ReadTeam {
+/** One line from the parts of an address, in the order in which they stand in the table: every country has its own. */
+export function placeOf(parts: readonly (readonly [part: PlacePart | "address", text: string])[]): string {
+  const filled = parts.filter(([, text]) => text);
+  const whole = filled.find(([part]) => part === "address" || part === "street");
+  const city = filled.find(([part]) => part === "city");
+  // Some lists have the whole address, and the town once more beside it.
+  if (whole && city && city !== whole && ` ${plain(whole[1])} `.includes(` ${plain(city[1])} `)) return whole[1];
+  let line = "";
+  let before: string | null = null;
+  for (const [part, text] of filled) {
+    const close = (before === "zip" && (part === "city" || part === "region")) || (part === "zip" && (before === "city" || before === "region"));
+    const dense = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]$/u.test(line) && /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\d]/u.test(text);
+    line += `${!line || dense ? "" : close ? " " : ", "}${text}`;
+    before = part;
+  }
+  return line;
+}
+
+const cut = /^\d([.,]\d+)?e\+\d+$/i;
+
+/** Where the names of the columns stand. Some tables have a title above them. */
+function headerAt(rows: readonly Row[]): number {
+  const filled = (row: Row) => row.filter((cell) => cell.trim()).length;
+  for (let i = 0; i < Math.min(5, rows.length); i++) {
+    if (isHeader(rows[i], rows.slice(i + 1))) return i;
+    // Only a row with a single cell can be a title. More of them are somebody's details.
+    if (filled(rows[i]) > 1) break;
+  }
+  return -1;
+}
+
+/** Turns a table into people. */
+export function readTeam(rows: readonly Row[], choice: TeamChoice = {}): ReadTeam {
   const filled = rows.filter((row) => row.some((cell) => cell.trim()));
-  const header = filled.length ? readHeader(filled[0]) : [];
-  const named = header.filter(Boolean).length >= Math.min(2, header.length) && header.some((meaning) => meaning === "name" || meaning === "first" || meaning === "email" || meaning === "title") && !filled[0].some((cell) => looks[0][1].test(cell.trim()));
-  const meanings = named ? header : guessColumns(filled);
-  const body = named ? filled.slice(1) : filled;
-  const ignored = meanings.flatMap((meaning, column) => (meaning === null && filled.some((row) => (row[column] ?? "").trim()) ? [(named && filled[0][column]?.trim()) || String(column + 1)] : []));
+  const found = headerAt(filled);
+  const at = choice.header === false ? -1 : choice.header ? Math.max(0, found) : found;
+  const header = at < 0 ? null : filled[at];
+  const body = filled.slice(at + 1);
+  const telling = body.map((row) => row.map((cell) => (nothing.test(cell.trim()) || missing.test(cell.trim()) ? "" : cell)));
+  const width = Math.max(0, ...filled.map((row) => row.length));
+  const named = header ? readHeader(header, telling) : [];
+  // Without the name of anybody the names of the columns are not understood, and what is in them has to say it.
+  const understood = named.some((meaning) => meaning === "name" || meaning === "first" || meaning === "last");
+  const taken = choice.meanings ?? (understood ? named : guessColumns(telling, named));
+  const meanings: Meaning[] = Array.from({ length: width }, (_, column) => taken[column] ?? null);
+  const samples = meanings.map((_, column) => telling.find((row) => (row[column] ?? "").trim())?.[column]?.trim() ?? "");
+  const ignored = meanings.flatMap((meaning, column) => (meaning === null && samples[column] ? [header?.[column]?.trim() || String(column + 1)] : []));
   const has = (meaning: Meaning) => meanings.includes(meaning);
-  const columns = FIELD_KEYS.filter((key) => has(key) || (key === "name" && (has("first") || has("last"))));
+  const placed = meanings.flatMap((meaning, column) => (meaning === "address" || (PLACE_PARTS as readonly Meaning[]).includes(meaning) ? [[meaning as PlacePart | "address", column] as const] : []));
+  const columns = FIELD_KEYS.filter((key) => (key === "name" ? has("name") || has("first") || has("last") : key === "address" ? placed.length > 0 : has(key)));
+  const familyAhead = /^(ho|ho va ten dem|ho dem)$/.test(plain(header?.[meanings.indexOf("last")] ?? ""));
+  const read = (row: Row, column: number, field?: FieldKey) => {
+    const text = tidy(row[column] ?? "", field).replace(/[ \t]{2,}/g, " ").trim().slice(0, 400);
+    if ((field === "email" || field === "phone" || field === "website") && missing.test(text)) return "";
+    return nothing.test(text) && !(field === "name" && /^null$/i.test(text)) ? "" : text;
+  };
+  // A list that has nearly everybody as "Byron, Ada" means Ada Byron.
+  const names = has("name") ? body.map((row) => read(row, meanings.indexOf("name"), "name")).filter(Boolean) : [];
+  const theirs = names.filter(isTurned);
+  const around = theirs.length > names.length / 2;
   let empty = 0;
+  let clipped = 0;
+  const shortened: string[] = [];
   const people: Person[] = [];
   for (const row of body.slice(0, MOST_PEOPLE)) {
-    const cell = (meaning: Meaning) => (row[meanings.indexOf(meaning)] ?? "").trim().slice(0, 400);
+    const cell = (meaning: Meaning, field?: FieldKey) => read(row, meanings.indexOf(meaning), field);
     const details: Partial<Details> = {};
-    for (const key of columns) details[key] = has(key) ? cell(key) : "";
-    if (has("first") || has("last")) details.name = wholeName(has("name") ? cell("name") : "", has("first") ? cell("first") : "", has("last") ? cell("last") : "");
+    for (const key of columns) details[key] = key === "address" ? placeOf(placed.map(([part, column]) => [part, read(row, column)] as const)) : has(key) ? cell(key, key) : "";
+    if (columns.includes("phone")) details.phone = (details.phone ?? "").replace(/^'(?=[+\d(])/, "");
+    if (columns.includes("name")) details.name = wholeName(around ? turned(details.name ?? "") : (details.name ?? ""), cell("first", "name"), cell("last", "name"), familyAhead);
     if (!Object.values(details).some(Boolean)) {
       empty += 1;
       continue;
     }
-    const count = Number.parseInt(cell("copies"), 10);
+    if (cut.test(details.phone ?? "")) shortened.push(details.phone ?? "");
+    const count = Number.parseInt(cell("copies").replace(/(?<=\d)[.,' ](?=\d{3}\b)/g, ""), 10);
+    if (count > MOST_COPIES) clipped += 1;
     people.push({ id: uid("p"), copies: Number.isFinite(count) ? Math.min(MOST_COPIES, Math.max(0, count)) : 1, details });
   }
-  return { team: { columns, people }, ignored, empty, tooMany: Math.max(0, body.length - MOST_PEOPLE) };
+  const clear = header !== null && !ignored.length && meanings.every((meaning, column) => meaning === (named[column] ?? null));
+  return { team: { columns, people }, header, meanings, samples, ignored, clear, empty, tooMany: Math.max(0, body.length - MOST_PEOPLE), shortened, clipped, around: around ? [theirs[0], turned(theirs[0])] : null };
 }
 
 export const newPerson = (columns: readonly FieldKey[]): Person => ({ id: uid("p"), copies: 1, details: Object.fromEntries(columns.map((key) => [key, ""])) });

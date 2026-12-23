@@ -32,11 +32,16 @@ const isContact = ({ name, type }: File) => /\.vcf$/i.test(name) || /^text\/(x-)
 const isCard = ({ name, type }: File) => /\.json$/i.test(name) || type === "application/json";
 
 async function load(file: File): Promise<LoadedImage | null> {
+  // A photo from a good camera takes a moment.
+  const slow = setTimeout(() => toast(t("Opening the picture…"), { id: "opening", description: file.name, duration: Infinity }), 500);
   try {
     return await fileToImage(file);
   } catch (error) {
     toast.error(cardError(error, "Could not open that image"), { id: `picture-${file.name}`, description: file.name });
     return null;
+  } finally {
+    clearTimeout(slow);
+    toast.dismiss("opening");
   }
 }
 

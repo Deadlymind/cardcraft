@@ -2,7 +2,7 @@ import type { PDFEmbeddedPage } from "pdf-lib";
 import { t } from "@/i18n";
 import { PAPERS } from "../sizes";
 import type { Design, SideKey } from "../types";
-import { buildCardPdf, MARK_CLEARANCE, MARK_LENGTH, MARK_WIDTH, step, type PdfResult, type Work } from "./pdf";
+import { buildCardPdf, MARK_CLEARANCE, MARK_LENGTH, MARK_WIDTH, sign, step, type PdfResult, type Work } from "./pdf";
 
 export interface SheetOptions {
   paper: "a4" | "letter";
@@ -58,6 +58,9 @@ export function sheetLayout(design: Pick<Design, "width" | "height" | "bleed">, 
   return sideways.count > upright.count ? sideways : upright;
 }
 
+/** The edge at which a printer has to turn the sheet, so that every back lands behind its front: the one that stands upright. */
+export const turnsAt = ({ landscape }: Pick<SheetLayout, "landscape">): "long" | "short" => (landscape ? "short" : "long");
+
 /** Where the cutting lines cross the edges of the grid, measured from the lower left corner of the sheet. */
 export function cutLines(layout: SheetLayout): { xs: number[]; ys: number[] } {
   const lines = (count: number, origin: number, cell: number) => {
@@ -101,9 +104,8 @@ export async function buildSheetPdf(cards: readonly SheetCard[], options: SheetO
   const source = await buildCardPdf(wanted.map((card) => card.design), { sides, bleed: options.gutter, marks: false }, work);
   const lib = await import("pdf-lib");
   const doc = await lib.PDFDocument.create();
-  doc.setTitle(t("{name} (print sheet)", { name: cards[0].design.name }));
-  doc.setCreator("CardCraft");
-  doc.setProducer("CardCraft (pdf-lib)");
+  const wishes = sign({ lib, doc }, t("{name} (print sheet)", { name: cards[0].design.name }));
+  if (options.backs) wishes.setDuplex(turnsAt(layout) === "long" ? lib.Duplex.DuplexFlipLongEdge : lib.Duplex.DuplexFlipShortEdge);
   const embedded = await doc.embedPdf(source.bytes, Array.from({ length: source.pages }, (_, i) => i));
   const gridWidth = layout.cols * layout.cellWidth;
   const gridHeight = layout.rows * layout.cellHeight;
@@ -135,5 +137,5 @@ export async function buildSheetPdf(cards: readonly SheetCard[], options: SheetO
       page.pushOperators(lib.popGraphicsState());
     }
   }
-  return { bytes: await doc.save(), missing: source.missing, rasterizedText: source.rasterizedText, pages: doc.getPageCount(), layout, sheets: sheets.length };
+  return { bytes: await doc.save(), pages: doc.getPageCount(), layout, sheets: sheets.length };
 }

@@ -38,7 +38,7 @@ interface PenProps {
 /** A real text field that lies exactly over the letters the engine draws. Only its caret can be seen. */
 function Pen({ ref, el, design, measure, label, value, onWrite, onEnter, onFocus, onBlur }: PenProps) {
   const layout = layoutText(el, resolveText(el, design.details), measure);
-  const { ascent, descent } = fontMetrics(layout.key);
+  const { ascent, descent } = fontMetrics(layout.face.key);
   const high = el.size * el.lineHeight;
   // The engine keeps the baseline of the full size when a long name is made smaller.
   const baseline = (high - (ascent + descent) * layout.size) / 2 + ascent * layout.size;
@@ -61,8 +61,8 @@ function Pen({ ref, el, design, measure, label, value, onWrite, onEnter, onFocus
           "--wide": el.w,
           "--high": high,
           "--size": layout.size,
-          fontFamily: cardFontStack(el.font),
-          fontWeight: el.weight,
+          fontFamily: cardFontStack(layout.face.font),
+          fontWeight: layout.face.weight,
         } as React.CSSProperties
       }
       onChange={(event) => onWrite(event.target.value)}

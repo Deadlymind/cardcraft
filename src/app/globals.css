@@ -47,6 +47,10 @@
   color-scheme: light;
 }
 :root.dark {
+  /* The lamp is out: the mat keeps its colour and gets darker. */
+  --mat: #154137;
+  --mat-line: #26594c;
+  --band: #0f3129;
   --ground: #123a31;
   --ground-line: #1d4d42;
   --ink: #e9f0eb;
@@ -151,7 +155,8 @@ h1,
 h2,
 h3 {
   font-family: var(--head);
-  font-optical-sizing: auto;
+  /* At its full size Bodoni gets lines as thin as those of the mat, and "needs" turned into "nccds". */
+  font-variation-settings: "opsz" 26;
   font-weight: 500;
   line-height: 1.02;
   letter-spacing: -0.018em;

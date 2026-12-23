@@ -1,11 +1,13 @@
 "use client";
 import { t } from "@/i18n";
 import { Keeper } from "@/kit/keep";
+import { classicCurrent } from "@/lib/card/classic";
 import { hasLinkedImages, inlineImages } from "@/lib/card/image";
 import { picturesOf } from "@/lib/card/pocket";
-import { cardShelf, deleteDesigns, getCurrentId, hearCards, listDesigns, readDesign, saveDesigns, setCurrentId } from "@/lib/card/storage";
+import { displayDesign } from "@/lib/card/presentation";
+import { cardShelf, deleteDesigns, getCurrentId, hearCards, listDesigns, readDesign, saveDesigns, setCurrentId, takeClassic } from "@/lib/card/storage";
 import { createDesign, TEMPLATES } from "@/lib/card/templates";
-import { uid, type Design, type Side } from "@/lib/card/types";
+import { FIELD_KEYS, uid, type Design, type Side } from "@/lib/card/types";
 import { cardBefore, rememberCard, takeOver, visitorDesign } from "@/home/visitor";
 import { toast } from "@/kit";
 import { showAll } from "./camera";
@@ -98,8 +100,16 @@ async function settlePictures(): Promise<void> {
 }
 export { settlePictures };
 
+interface First {
+  design: Design;
+  stored: boolean;
+  /** Another card, on which somebody has worked in the classic design since the last visit. */
+  other?: Design | null;
+}
+const sample = ({ sampleName, sampleFields }: Design): boolean => Boolean(sampleName) && sampleFields?.length === FIELD_KEYS.length;
+
 /** The card to begin with: what the address asks for, or what was open last, or a sample. */
-async function choose(): Promise<{ design: Design; stored: boolean }> {
+async function choose(): Promise<First> {
   const address = new URL(location.href);
   const template = address.searchParams.get("template");
   const mine = address.searchParams.has("card");
@@ -121,9 +131,25 @@ async function choose(): Promise<{ design: Design; stored: boolean }> {
     }
   }
   if (template && TEMPLATES.some(({ id }) => id === template)) return { design: createDesign(template), stored: false };
-  const current = getCurrentId();
+  // What was saved in the classic design in the meantime is a card here before one is opened.
+  const news = await takeClassic().catch(() => new Map<string, string>());
+  const there = classicCurrent() ?? "";
+  const current = getCurrentId() ?? there;
   const last = (current && (await readDesign(current))) || (await listDesigns())[0];
-  return last ? { design: last, stored: true } : { design: createDesign("engraved"), stored: false };
+  if (!last) return { design: createDesign("engraved"), stored: false };
+  const id = news.get(there);
+  const other = id && id !== last.id ? await readDesign(id) : null;
+  return { design: last, stored: true, other: other && !sample(other) ? other : null };
+}
+
+/** The work in the classic design lies under My cards. One click brings it onto the mat. */
+function offer(card: Design): void {
+  const open = async () => {
+    await flush();
+    const design = await readDesign(card.id);
+    if (design) layDown(design, true);
+  };
+  toast(t("You worked on “{name}” in the classic design", { name: displayDesign(card).name }), { id: "classic", duration: 20_000, description: t("It is under My cards now."), action: { label: t("Open it"), onClick: () => void open() } });
 }
 
 let ready: Promise<void> | null = null;
@@ -142,8 +168,10 @@ export function openDesk(): () => void {
     // Another tab may have changed it in the meantime.
     queueMicrotask(() => void refresh());
   } else {
-    ready = choose().then(({ design, stored }) => {
-      if (active) layDown(design, stored);
+    ready = choose().then(({ design, stored, other }) => {
+      if (!active) return;
+      layDown(design, stored);
+      if (other) offer(other);
     });
   }
 

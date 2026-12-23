@@ -1,6 +1,7 @@
 import { locale, t } from "@/i18n";
 import type { SheetOptions } from "@/lib/card/export/sheet";
 import type { Work } from "@/lib/card/export/pdf";
+import { PLACE } from "@/lib/card/places";
 import { displayDesign } from "@/lib/card/presentation";
 import { cardOf, personName, uniqueNames } from "@/lib/card/team";
 import type { Design, Person, SideKey } from "@/lib/card/types";
@@ -30,12 +31,11 @@ export interface Settings {
 }
 
 export const USUAL: Settings = { format: "pdf", sides: "both", bleed: true, marks: true, plate: true, paper: "a4", backs: true, cuts: true, gutter: false, dpi: 300, everyone: true, apart: false };
-const KEY = "cardcraft:export";
 
 /** The settings of the last time. Anything unknown becomes the usual again. */
 export function readSettings(): Settings {
   try {
-    const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Record<keyof Settings, unknown>> | null;
+    const kept = JSON.parse(localStorage.getItem(PLACE.export) ?? "null") as Partial<Record<keyof Settings, unknown>> | null;
     if (!kept || typeof kept !== "object") return USUAL;
     const one = <T>(value: unknown, list: readonly T[], usual: T): T => (list.includes(value as T) ? (value as T) : usual);
     const on = (key: "bleed" | "marks" | "plate" | "backs" | "cuts" | "gutter" | "everyone" | "apart") => (typeof kept[key] === "boolean" ? (kept[key] as boolean) : USUAL[key]);
@@ -59,7 +59,7 @@ export function readSettings(): Settings {
 }
 export function keepSettings(settings: Settings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    localStorage.setItem(PLACE.export, JSON.stringify(settings));
   } catch {
     // The next export starts with the usual ones.
   }
@@ -83,27 +83,12 @@ export function cardsFor(design: Design, person: Person | null, everyone: boolea
 /** What the file of one card is called: after its owner, or after the card. */
 export const stemOf = ({ design, person }: Printed): string => fileStem((person && personName(person)) || (design.sampleFields?.includes("name") ? "" : design.details.name) || design.name, t("Business card"));
 
-export interface Made {
-  files: File[];
-  /** Characters no typeface of the card can draw. */
-  missing: string[];
-  /** Some words had to become a picture. */
-  pictured: boolean;
-}
-
 const word = (text: string): string => fileStem(t(text));
 
 /** Makes the files. The heavy parts are only loaded now. */
-export async function makeFiles(design: Design, person: Person | null, settings: Settings, work: Work = {}): Promise<Made> {
+export async function makeFiles(design: Design, person: Person | null, settings: Settings, work: Work = {}): Promise<File[]> {
   const cards = cardsFor(design, person, settings.everyone);
   const many = cards.length > 1;
-  const missing = new Set<string>();
-  let pictured = false;
-  const note = (result: { missing: string[]; rasterizedText: boolean }) => {
-    for (const sign of result.missing) missing.add(sign);
-    pictured ||= result.rasterizedText;
-  };
-  const done = (files: File[]): Made => ({ files, missing: [...missing], pictured });
   const file = (bytes: BlobPart, name: string, type: string) => new File([bytes], name, { type });
   const whole = fileStem(design.name, t("Business card"));
   const names = many ? uniqueNames(cards.map(stemOf)).map((name) => name.replace(" ", "-")) : [stemOf(cards[0])];
@@ -128,23 +113,20 @@ export async function makeFiles(design: Design, person: Person | null, settings:
       const options = { sides: sidesOf(settings.sides), bleed, marks: settings.marks, plate: settings.plate };
       if (many && settings.apart) {
         const entries = await forEach(async (card, name) => {
-          const result = await buildCardPdf(card.design, options, { signal: work.signal });
-          note(result);
-          return [{ name: `${name}.pdf`, bytes: result.bytes }];
+          const { bytes } = await buildCardPdf(card.design, options, { signal: work.signal });
+          return [{ name: `${name}.pdf`, bytes }];
         });
-        return done([bundle(entries, "Business cards")]);
+        return [bundle(entries, "Business cards")];
       }
-      const result = await buildCardPdf(cards.map((card) => card.design), options, work);
-      note(result);
-      return done([file(result.bytes as BlobPart, many ? `${whole}-${word("Business cards")}.pdf` : `${names[0]}-${word("Business card")}.pdf`, "application/pdf")]);
+      const { bytes } = await buildCardPdf(cards.map((card) => card.design), options, work);
+      return [file(bytes as BlobPart, many ? `${whole}-${word("Business cards")}.pdf` : `${names[0]}-${word("Business card")}.pdf`, "application/pdf")];
     }
     case "sheet": {
       const { buildSheetPdf, sheetLayout } = await import("@/lib/card/export/sheet");
       const options: SheetOptions = { paper: settings.paper, backs: settings.backs, marks: settings.cuts, gutter: settings.gutter && design.bleed > 0 };
       const { count } = sheetLayout(design, options);
-      const result = await buildSheetPdf(cards.map((card) => ({ design: card.design, copies: many ? card.copies : count })), options, work);
-      note(result);
-      return done([file(result.bytes as BlobPart, `${many ? whole : names[0]}-${word("Print sheet")}-${settings.paper}.pdf`, "application/pdf")]);
+      const { bytes } = await buildSheetPdf(cards.map((card) => ({ design: card.design, copies: many ? card.copies : count })), options, work);
+      return [file(bytes as BlobPart, `${many ? whole : names[0]}-${word("Print sheet")}-${settings.paper}.pdf`, "application/pdf")];
     }
     case "png": {
       const { renderPng } = await import("@/lib/card/export/png");
@@ -156,13 +138,13 @@ export async function makeFiles(design: Design, person: Person | null, settings:
         }
         return list;
       });
-      if (many) return done([bundle(entries, "Pictures")]);
-      return done(entries.map(({ name, bytes }) => file(bytes as BlobPart, name, "image/png")));
+      if (many) return [bundle(entries, "Pictures")];
+      return entries.map(({ name, bytes }) => file(bytes as BlobPart, name, "image/png"));
     }
     case "contact": {
       const entries = await forEach((card, name) => [{ name: `${name}.vcf`, bytes: new TextEncoder().encode(buildVCard(card.design.details)) }]);
-      if (many) return done([bundle(entries, "Contacts")]);
-      return done(entries.map(({ name, bytes }) => file(bytes as BlobPart, name, "text/vcard")));
+      if (many) return [bundle(entries, "Contacts")];
+      return entries.map(({ name, bytes }) => file(bytes as BlobPart, name, "text/vcard"));
     }
   }
 }

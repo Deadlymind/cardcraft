@@ -1,5 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { classicPrefs } from "@/lib/card/classic";
+import { PLACE } from "@/lib/card/places";
 import type { Unit } from "@/lib/card/sizes";
 
 /** How somebody likes to work. It stays the same from card to card. */
@@ -12,7 +14,6 @@ export interface Prefs {
   screen?: number;
 }
 
-const KEY = "cardcraft:prefs";
 const usual: Prefs = { unit: "mm", showBleed: true, showSafe: true, snap: true };
 let now: Prefs | null = null;
 const listeners = new Set<() => void>();
@@ -21,7 +22,7 @@ export function readPrefs(): Prefs {
   if (now) return now;
   now = usual;
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Prefs> | null;
+    const raw = JSON.parse(localStorage.getItem(PLACE.prefs) ?? classicPrefs() ?? "null") as Partial<Prefs> | null;
     if (raw && typeof raw === "object") {
       now = {
         unit: raw.unit === "in" ? "in" : "mm",
@@ -40,7 +41,7 @@ export function readPrefs(): Prefs {
 export function setPrefs(change: Partial<Prefs>): void {
   now = { ...readPrefs(), ...change };
   try {
-    localStorage.setItem(KEY, JSON.stringify(now));
+    localStorage.setItem(PLACE.prefs, JSON.stringify(now));
   } catch {
     // It still counts for this visit.
   }

@@ -19,10 +19,10 @@ export function inkRects(el: CardElement, design: Pick<Design, "details">, measu
   if (el.type === "text") {
     const content = resolveText(el, design.details);
     const layout = layoutText(el, content, measure);
-    const { capHeight } = fontMetrics(layout.key);
+    const { capHeight } = fontMetrics(layout.face.key);
     return layout.lines.flatMap((line, i) => {
       if (!line.trim()) return [];
-      const w = measure ? lineWidth(line, el, measure, layout.size) : Math.min(el.w, line.length * layout.size * 0.5);
+      const w = measure ? lineWidth(line, el, measure, layout.size, layout.face.key) : Math.min(el.w, line.length * layout.size * 0.5);
       const x = el.align === "left" ? el.x : el.align === "center" ? el.x + (el.w - w) / 2 : el.x + el.w - w;
       const baseline = el.y + layout.firstBaseline + i * layout.lineHeight;
       const deep = /[gjpqy,;ÇçQŞş]|[^\u0000-\u024f]/.test(line) ? 0.22 : 0.02;

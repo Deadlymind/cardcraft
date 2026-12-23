@@ -221,7 +221,7 @@ function cleanElement(raw: unknown, stored: boolean): CardElement | null {
         radius: num(raw.radius, 0, 0, 2000),
       };
     case "image": {
-      const src = str(raw.src, "", 36_000_000); // 25 MB as base64: never cut a stored picture short
+      const src = str(raw.src, "", 36_000_000); // More than 2400 by 2400 pixels ever need: never cut a stored picture short
       if (!IMAGE_SRC_RE.test(src)) return null;
       return {
         ...base,
@@ -264,7 +264,7 @@ function cleanBackground(raw: unknown): Background {
       return { type: "gradient", kind: raw.kind === "radial" ? "radial" : "linear", angle: num(raw.angle, 135, -360, 360), from: color(raw.from, "#ffffff"), to: color(raw.to, "#dddddd") };
     }
     if (raw.type === "image") {
-      const src = str(raw.src, "", 36_000_000); // 25 MB as base64: never cut a stored picture short
+      const src = str(raw.src, "", 36_000_000); // More than 2400 by 2400 pixels ever need: never cut a stored picture short
       if (IMAGE_SRC_RE.test(src)) {
         return {
           type: "image",

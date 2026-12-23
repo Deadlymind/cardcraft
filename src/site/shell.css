@@ -144,6 +144,12 @@
   font: 500 31px/1.1 var(--head);
   text-decoration: none;
 }
+/* No page, but another look of all of them. */
+.drawer .ld-design-row {
+  margin-top: 12px;
+  border-bottom: 0;
+  font: 600 18px/1.3 var(--text);
+}
 .drawer a[aria-current] {
   text-decoration: underline;
   text-decoration-color: var(--foil-light);
@@ -187,6 +193,9 @@
   }
   .top-menu {
     display: inline-grid;
+  }
+  .top .top-tools .ld-design {
+    display: none;
   }
   .top-tools {
     gap: 0;

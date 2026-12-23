@@ -1,6 +1,6 @@
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { t } from "@/i18n";
+import { plural, t } from "@/i18n";
 import { personName } from "@/lib/card/team";
 import { put, useDesk } from "./store";
 import { useView } from "./view";
@@ -22,7 +22,7 @@ export function PersonStrip() {
         <b data-user-content="" dir="auto">
           {at < 0 ? t("The design itself") : personName(people[at]) || t("Nobody yet")}
         </b>
-        <span data-user-content="">{at < 0 ? t("for {count} people", { count: people.length }) : t("{number} of {count}", { number: at + 1, count: people.length })}</span>
+        <span data-user-content="">{at < 0 ? plural(people.length, "for {count} person", "for {count} people") : t("{number} of {count}", { number: at + 1, count: people.length })}</span>
       </button>
       <button type="button" aria-label="Next person" title={at < people.length - 1 ? t("Next person") : t("This is the last one")} disabled={at >= people.length - 1} onClick={() => show(at + 1)}>
         <ChevronRight size={19} aria-hidden="true" />

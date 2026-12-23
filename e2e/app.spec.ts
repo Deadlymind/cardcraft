@@ -1,7 +1,7 @@
 // The way through the app: a card is opened, changed, taken back, exported and found again.
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { bar, card, downloaded, middle, openDesk, panel, props, rail, readPdf, stacked, state, store, stored, windowOf, words } from "./bench";
+import { bar, card, classic, downloaded, message, middle, openDesk, panel, props, rail, readPdf, stacked, state, store, stored, windowOf, words } from "./bench";
 import { overflow, settle, shoot, sizes, watch } from "./site";
 
 const old = JSON.parse(readFileSync("e2e/old-cards.json", "utf8")) as { stored: { id: string }[]; file: object };
@@ -153,14 +153,18 @@ test.describe("on a phone", () => {
   });
 });
 
-test("opens the cards that the version before stored", async ({ page }) => {
+test("opens the cards of the classic design and leaves them there as they are", async ({ page }) => {
   await page.goto("/faq/");
   await settle(page);
   await store(page, old.stored, "d-old-minimal");
+  await page.evaluate(() => localStorage.setItem("cardcraft:prefs", JSON.stringify({ unit: "in", showBleed: true, showSafe: false, snap: true })));
+  const before = await classic(page);
   await openDesk(page);
   for (const text of ["Oskar Lindgren", "Harbour master", "Open all night", "oskar@nordhamn.example"]) await expect(card(page)).toContainText(text);
   await expect(page.getByLabel("Card name")).toHaveValue("Harbour office");
   await expect(state(page)).toHaveText("Saved in this browser");
+  // So does the unit that was chosen there.
+  await expect(page.locator(".props-size")).toHaveText("3.5 × 2 in");
   await shoot(page, "old-card");
   // It can be changed and stays the same card.
   await panel(page).getByLabel("Full name", { exact: true }).fill("Oskar Lindqvist");
@@ -184,4 +188,42 @@ test("opens the cards that the version before stored", async ({ page }) => {
   // This one is set in capitals.
   await expect(card(page)).toContainText("TOMAS REEVE");
   await expect.poll(async () => (await stored(page)).length).toBe(3);
+  expect(await classic(page)).toBe(before);
+});
+
+test("what is new in the classic design arrives, and nothing that was changed on both sides is lost", async ({ page }) => {
+  await page.goto("/faq/");
+  await settle(page);
+  await store(page, old.stored, "d-old-minimal");
+  await openDesk(page);
+  await expect(page.getByLabel("Card name")).toHaveValue("Harbour office");
+  await panel(page).getByLabel("Full name", { exact: true }).fill("Written here");
+  await expect(state(page)).toHaveText("Saved in this browser");
+  await bar(page, "My cards").click();
+  const cards = windowOf(page, "My cards");
+  await cards.getByRole("button", { name: "Open Second card" }).click();
+  await expect(card(page)).toContainText("Ines Farrow");
+
+  // Over there the first card goes on, and one more is made.
+  await page.goto("/faq/");
+  await settle(page);
+  const [first] = old.stored as { id: string; name: string; details: Record<string, string> }[];
+  const time = Date.now() + 1000;
+  await store(page, [{ ...first, details: { ...first.details, name: "Written there" }, updatedAt: time }, { ...first, id: "d-new-there", name: "Made there", updatedAt: time + 1 }] as { id: string }[], "d-new-there");
+  const before = await classic(page);
+  await openDesk(page);
+  // The card of this design still lies on the mat. The other one is offered.
+  await expect(card(page)).toContainText("Ines Farrow");
+  await expect(message(page, "You worked on “Made there” in the classic design")).toBeVisible();
+  await settle(page, 300);
+  await shoot(page, "from-classic");
+  await page.locator(".k-toasts").getByRole("button", { name: "Open it" }).click();
+  await expect(page.getByLabel("Card name")).toHaveValue("Made there");
+  const all = async () => (await stored(page)).map(({ name, details }) => `${name}: ${details.name}`).sort();
+  const wanted = ["Harbour office (classic design): Written there", "Harbour office: Written here", "Made there: Oskar Lindgren", "Second card: Ines Farrow"];
+  await expect.poll(all).toEqual(wanted);
+  await page.reload();
+  await expect(page.getByLabel("Card name")).toHaveValue("Made there");
+  expect(await all()).toEqual(wanted);
+  expect(await classic(page)).toBe(before);
 });
