@@ -205,7 +205,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
           title={o.icon ? o.label : undefined}
           onClick={() => onChange(o.value)}
           className={cn(
-            "flex min-h-[26px] min-w-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-normal [overflow-wrap:anywhere] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5",
+            "flex min-h-[26px] min-w-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-normal text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5",
             o.value === value && "bg-background text-foreground shadow-xs",
           )}
         >

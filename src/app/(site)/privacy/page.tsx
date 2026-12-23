@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
+import { DesignNote } from "@/design/DesignSwitch";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -63,7 +64,7 @@ export default function PrivacyPage() {
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
       <p className="text-sm font-medium text-brand">Privacy</p>
       <h1 className="mt-2 text-4xl font-semibold tracking-tight">Privacy policy</h1>
-      <p className="mt-4 text-sm text-muted-foreground">Last revised: 18 December 2026</p>
+      <p className="mt-4 text-sm text-muted-foreground">Last revised: 23 December 2026</p>
       <div className="mt-8 flex items-start gap-3 rounded-2xl border border-brand/30 bg-brand-soft/50 p-5">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand" />
         <p className="text-[15px] leading-relaxed">Your card never leaves your device. Designing, saving and exporting all happen in your browser.</p>
@@ -76,6 +77,7 @@ export default function PrivacyPage() {
               {s.body.map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
+              {s.title === "Cookies and third parties" ? <DesignNote /> : null}
             </div>
           </section>
         ))}

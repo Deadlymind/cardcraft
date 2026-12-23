@@ -4,6 +4,10 @@
 
 A free business card designer with print-ready export that runs entirely in the browser. There is no backend, database, authentication, analytics or paid API: cards are designed, saved and exported on the user's device, and nothing they type or upload leaves it.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and the new one. The button in the header changes between them, and a cookie remembers the choice. This branch holds the classic design; the new one is in the branch [`new-design`](https://github.com/Deadlymind/cardcraft/tree/new-design). `.github/workflows/publish.yml` builds both and publishes them together, and `src/design/` explains how the change works.
+
 ## Features
 
 - **Eight original templates**, each with a front and a back: minimal, bold, classic, creative, corporate, dark, photo and vertical. The people and companies on them are made up.
@@ -185,7 +189,7 @@ One SVG component draws a side. The editor canvas, the template previews and the
 
 ## Privacy
 
-Nothing a user types or adds is sent anywhere. The app is static HTML, CSS and JavaScript. Images are read with the browser File API and stored inside the design; PDFs, PNGs, vCards and JSON files are generated as local downloads. Designs are saved in the browser's IndexedDB, and the theme, the open card and a few editor preferences in `localStorage`. There are no cookies, accounts or analytics.
+Nothing a user types or adds is sent anywhere. The app is static HTML, CSS and JavaScript. Images are read with the browser File API and stored inside the design; PDFs, PNGs, vCards and JSON files are generated as local downloads. Designs are saved in the browser's IndexedDB, and the theme, the open card and a few editor preferences in `localStorage`. There are no accounts and no analytics. The one cookie there is remembers the design if you change it.
 
 ## Limitations
 

@@ -341,6 +341,16 @@ function drawCropMarks(lib: Lib, page: PDFPage, design: Design, pad: number, ble
   page.pushOperators(...ops);
 }
 
+/**
+ * The font library reads ten bytes into every letter, also into an empty one at the very end of the file. Space Grotesk
+ * and Bebas Neue end like that, and no card with them could be exported. The empty bytes are outside of every table.
+ */
+function withRoom(file: ArrayBuffer): Uint8Array {
+  const bytes = new Uint8Array(file.byteLength + 16);
+  bytes.set(new Uint8Array(file));
+  return bytes;
+}
+
 async function createContext(design: Design): Promise<Context> {
   const [lib, fontkitModule] = await Promise.all([import("pdf-lib"), import("@pdf-lib/fontkit")]);
   const doc = await lib.PDFDocument.create();
@@ -352,7 +362,7 @@ async function createContext(design: Design): Promise<Context> {
   for (const key of keys) {
     // Whole fonts are embedded and ligatures and kerning are switched off, so the PDF text is
     // set exactly like the editor's and stays selectable and searchable.
-    const font = await doc.embedFont(await fontBytes(key), { subset: false, features: { liga: false, clig: false, kern: false, calt: false } });
+    const font = await doc.embedFont(withRoom(await fontBytes(key)), { subset: false, features: { liga: false, clig: false, kern: false, calt: false } });
     fonts.set(key, font);
     charsets.set(key, new Set(font.getCharacterSet()));
   }
