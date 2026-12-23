@@ -243,8 +243,9 @@ test("the drawn cards on the front page speak the language of the page", async (
     await expect(card).toContainText(florist);
     await expect(card).not.toContainText("apologise");
     // The line about the flowers needs two lines in some languages, and none of them may cover the next text.
+    // The box of a line keeps room above and below for accents: a few pixels of that room may be shared.
     const boxes = await card.locator("text").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })));
     expect(boxes.length).toBeGreaterThan(4);
-    for (const [index, one] of boxes.entries()) for (const other of boxes.slice(index + 1)) expect(one.right <= other.left || other.right <= one.left || one.bottom <= other.top + 2 || other.bottom <= one.top + 2, `${lang}: ${JSON.stringify([one, other])}`).toBe(true);
+    for (const [index, one] of boxes.entries()) for (const other of boxes.slice(index + 1)) expect(one.right <= other.left || other.right <= one.left || one.bottom <= other.top + 4 || other.bottom <= one.top + 4, `${lang}: ${JSON.stringify([one, other])}`).toBe(true);
   }
 });
