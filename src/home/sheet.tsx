@@ -18,7 +18,7 @@ const GAP = 3;
 
 /** The sheet of cards as it leaves the printer, from the same numbers as the PDF. */
 export function Sheet() {
-  useLocale();
+  const lang = useLocale();
   const visitor = useVisitor();
   const measure = useMeasure();
   const [team, setTeam] = useState(false);
@@ -29,7 +29,8 @@ export function Sheet() {
   const paper = useRef<HTMLDivElement>(null);
   const art = useId().replace(/[^a-zA-Z0-9]/g, "");
 
-  const design = useDeferredValue(useMemo(() => visitorDesign(visitor), [visitor]));
+  // The words on an empty card are in the language of the page, so a new language draws all of them anew.
+  const { design } = useDeferredValue(useMemo(() => ({ lang, design: visitorDesign(visitor) }), [visitor, lang]));
   const cards = useMemo<Design[]>(() => {
     if (!team) return [design];
     // The visitor, and nine colleagues from the templates.

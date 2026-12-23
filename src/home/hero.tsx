@@ -83,7 +83,7 @@ function Caret({ el, measure, design }: { el: TextElement; measure: Measure | nu
 }
 
 export function Hero() {
-  useLocale();
+  const lang = useLocale();
   const visitor = useVisitor();
   const measure = useMeasure();
   const [side, setSide] = useState<SideKey>("front");
@@ -91,7 +91,8 @@ export function Hero() {
   const stage = useRef<HTMLDivElement>(null);
   const second = useRef<HTMLInputElement>(null);
   const move = useLean(stage, rest);
-  const design = useMemo(() => visitorDesign(visitor), [visitor]);
+  // The words on an empty card are in the language of the page, so a new language draws it anew.
+  const { design } = useMemo(() => ({ lang, design: visitorDesign(visitor) }), [visitor, lang]);
   const name = fieldOf(design, "name");
   const title = fieldOf(design, "title");
   const look = design.look;

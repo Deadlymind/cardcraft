@@ -16,8 +16,8 @@ export function proofDesign(): Design {
     .field(104, 42, 118, "title", { size: 8, color: ink })
     // Pale letters on white.
     .field(104, 60, 118, "tagline", { size: 7, color: "#c3c9cc" })
-    // Smaller than ink can hold.
-    .text(104, 77, 78, { text: "Tue to Sat, 8 to 18", size: 3.8, color: ink, sampleText: true })
+    // Smaller than ink can hold. The line above takes two lines in some languages.
+    .text(104, 82, 78, { text: "Tue to Sat, 8 to 18", size: 3.8, color: ink, sampleText: true })
     // Too close to the knife.
     .field(104, 143.5, 70, "phone", { size: 7, color: ink })
     // Too many squares for its size.
@@ -42,6 +42,8 @@ export function proofDesign(): Design {
       website: "fernandfold.example",
       tagline: "Flowers that apologise for you.",
     },
+    // Said in the language of the page.
+    sampleFields: ["title", "tagline"],
     front: { background: plain("#ffffff"), elements: f.elements },
     back: { background: plain(red), elements: [] },
     updatedAt: 0,

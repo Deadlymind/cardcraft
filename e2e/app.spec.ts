@@ -228,3 +228,23 @@ test("what is new in the classic design arrives, and nothing that was changed on
   expect(await all()).toEqual(wanted);
   expect(await classic(page)).toBe(before);
 });
+
+test("the drawn cards on the front page speak the language of the page", async ({ page }) => {
+  for (const [lang, job, florist] of [
+    ["de", "Dein Beruf", "Floristin"],
+    ["tr", "", "Çiçekçi"],
+    ["ur", "", "پھول فروش"],
+  ] as const) {
+    await page.goto(`/?lang=${lang}`);
+    await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+    if (job) await expect(page.getByText(job).first()).toBeAttached();
+    await expect(page.locator("main")).not.toContainText("What you do");
+    const card = page.locator(".proof-card svg");
+    await expect(card).toContainText(florist);
+    await expect(card).not.toContainText("apologise");
+    // The line about the flowers needs two lines in some languages, and none of them may cover the next text.
+    const boxes = await card.locator("text").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })));
+    expect(boxes.length).toBeGreaterThan(4);
+    for (const [index, one] of boxes.entries()) for (const other of boxes.slice(index + 1)) expect(one.right <= other.left || other.right <= one.left || one.bottom <= other.top + 2 || other.bottom <= one.top + 2, `${lang}: ${JSON.stringify([one, other])}`).toBe(true);
+  }
+});
