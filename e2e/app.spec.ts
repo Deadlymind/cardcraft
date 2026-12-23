@@ -209,7 +209,8 @@ test("what is new in the classic design arrives, and nothing that was changed on
   await settle(page);
   const [first] = old.stored as { id: string; name: string; details: Record<string, string> }[];
   const time = Date.now() + 1000;
-  await store(page, [{ ...first, details: { ...first.details, name: "Written there" }, updatedAt: time }, { ...first, id: "d-new-there", name: "Made there", updatedAt: time + 1 }] as { id: string }[], "d-new-there");
+  const there = [{ ...first, details: { ...first.details, name: "Written there" }, updatedAt: time }, { ...first, id: "d-new-there", name: "Made there", updatedAt: time + 1 }];
+  await store(page, there, "d-new-there");
   const before = await classic(page);
   await openDesk(page);
   // The card of this design still lies on the mat. The other one is offered.
