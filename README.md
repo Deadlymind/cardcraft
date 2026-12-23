@@ -22,6 +22,10 @@ It is one of the free [Loadout](https://deadlymind.com/en/loadout) apps.
 
 US, European, ISO and square sizes or your own from 25 to 210 mm, in millimetres or inches. Twenty languages, light and dark, on phones too.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and this new one. The button in the header changes between them, and a cookie remembers the choice. The branch `new-design` holds the finished state of the new design, [`main`](https://github.com/Deadlymind/cardcraft/tree/main) the classic one. `.github/workflows/publish.yml` on `main` builds both and publishes them together, and `src/design/` explains how the change works.
+
 ## Privacy
 
 There is no server behind it, no account and no tracking. Pictures and lists are read, cards are drawn and PDFs are written on the device. Cards stay in the storage of the browser; the privacy page lists what is kept there and clears it.
@@ -31,11 +35,11 @@ There is no server behind it, no account and no tracking. Pictures and lists are
 A static [Next.js](https://nextjs.org) site in strict TypeScript. [pdf-lib](https://pdf-lib.js.org) and fontkit write the PDF and load when somebody exports one. A small library works out the squares of the QR codes. The ZIP, the spreadsheet rows and the contact files are read and written by a few lines of its own.
 
 - **One model, two pens.** A card is plain JSON in points, measured from the corner of the cut card. [`card-svg.tsx`](src/lib/card/card-svg.tsx) draws it for the mat, the previews and the PNG, and [`draw.ts`](src/lib/card/export/draw.ts) writes the same numbers into the PDF. Unit tests open the PDF again and look at its pages, its cutting edge, its words and its fonts.
-- **Letters stand where you saw them.** [`text.ts`](src/lib/card/text.ts) breaks and shrinks lines with the metrics of the bundled fonts, and the kerning of every pair is written into the PDF. Words in a script that no bundled font has are set by the browser and go into the file as a sharp picture.
+- **Letters stand where you saw them.** [`text.ts`](src/lib/card/text.ts) breaks and shrinks lines with the metrics of the bundled fonts, and the kerning of every pair is written into the PDF. A letter that the chosen typeface lacks comes from the nearest bundled one that has it ([`faces.ts`](src/lib/card/faces.ts)). Words in a script that none of them has are drawn by the browser and go into the file as sharp shapes.
 - **What is hidden is not in the file.** A phone number below a white box, a text beside the card and the cropped part of a photo are left out, not just covered. That is the work of [`hidden.ts`](src/lib/card/hidden.ts), and of `cropPicture` in [`image.ts`](src/lib/card/image.ts).
 - **The print check calculates instead of guessing.** [`behind.ts`](src/lib/card/behind.ts) works out the colour behind each letter from the model, through gradients, pictures and transparent shapes. [`check.ts`](src/lib/card/check.ts) returns a repair with most findings. The tests hold every template to it: at the usual sizes none has a fault, and on a square card one click removes them all.
 - **Sizes are not just stretched.** [`resize.ts`](src/lib/card/resize.ts) keeps what stands at a margin at that margin when a card gets another shape.
-- **Old cards open.** The storage is the one of the first version. A browser test puts cards into it that were made by that version's own code.
+- **Cards of the classic design arrive.** It keeps them under names of its own. [`classic.ts`](src/lib/card/classic.ts) reads them, whatever is new or changed becomes a card here, and nothing over there is touched. A browser test makes cards in one design and looks for them in the other.
 
 The folders: `src/lib/card` is the engine and knows nothing about the workspace, `src/desk` the workspace, `src/home` the front page, `src/site` the frame and the other pages, `src/kit` what all Loadout apps share.
 
@@ -50,6 +54,6 @@ npm run check      # lint, types, unit tests and a production build
 npm run e2e        # browser tests against the built site
 ```
 
-`npm run build` writes the whole site to `out/`. A push to `main` checks it and publishes it. `node scripts/font-metrics.mjs` has to run after a font in `public/fonts` was added or replaced, and `node scripts/make-assets.mjs` draws the sample photo.
+`npm run build` writes the whole site to `out/`. `node scripts/font-metrics.mjs` has to run after a font in `public/fonts` was added or replaced, and `node scripts/make-assets.mjs` draws the sample photo.
 
 The typefaces that print on cards are open fonts; their licences are in [`public/fonts/licenses`](public/fonts/licenses).

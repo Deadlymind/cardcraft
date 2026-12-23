@@ -186,7 +186,20 @@
   text-decoration-thickness: 2px;
 }
 
-@media (max-width: 860px) {
+/* The longest words need the room between them. */
+@media (min-width: 961px) and (max-width: 1140px) {
+  .top:is(:lang(ru), :lang(uk), :lang(vi)) {
+    gap: 16px;
+  }
+  .top:is(:lang(ru), :lang(uk), :lang(vi)) .top-links {
+    column-gap: 14px;
+  }
+  .top:is(:lang(ru), :lang(uk), :lang(vi)) .top-tools {
+    gap: 0;
+  }
+}
+/* Name, pages and buttons stand in one line in every language, or the pages fold into the menu. */
+@media (max-width: 960px) {
   .top {
     min-height: 60px;
     padding-inline: 16px 10px;
