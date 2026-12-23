@@ -19,8 +19,8 @@ async function printed(page: Page) {
 /** All letters, whatever the order of the lines. */
 const letters = (texts: readonly string[]) => [...texts.join("").replace(/\s/g, "")].sort().join("");
 const shown = (page: Page) => page.locator(".mat-card text").allTextContents();
-/** The card as it is drawn, without the lines of the desk around it. */
-const drawn = (page: Page) => page.locator(".mat-card > svg").evaluate((svg) => `${svg.getAttribute("viewBox")} ${svg.querySelector(":scope > g")!.innerHTML}`);
+/** The card as it is drawn, without the lines of the desk around it. Styles that came with the page have fewer spaces. */
+const drawn = (page: Page) => page.locator(".mat-card > svg").evaluate((svg) => `${svg.getAttribute("viewBox")} ${svg.querySelector(":scope > g")!.innerHTML.replace(/;"/g, '"').replace(/([:;]) /g, "$1")}`);
 
 test("every typeface leaves with the card, and a photo keeps its dots", async ({ page }) => {
   // The files of the first two end with letters that have no shape. That once stopped the whole export.
@@ -54,7 +54,7 @@ test("a phone reads from the printed code what stands on the card", async ({ pag
   const code = design.back.elements.find(({ type }) => type === "qr")!;
   const { at, width } = dotsOf(bytes);
   const scale = width / (design.width + design.bleed * 2);
-  const { text } = readQrIn({ x: (code.x + design.bleed) * scale, y: (code.y + design.bleed) * scale, w: code.w * scale }, (x, y) => at(Math.floor(x), Math.floor(y))[1] < 128);
+  const { text } = readQrIn({ x: (code.x + design.bleed) * scale, y: (code.y + design.bleed) * scale, w: code.w * scale }, (x, y) => at(Math.round(x), Math.round(y))[1] < 128);
   const contact = readContact(text);
   expect(contact.FN).toEqual([written["Full name"]]);
   expect(contact.ORG).toEqual([written["Company or studio"]]);
@@ -69,7 +69,7 @@ test("letters that a typeface does not have come from another one, on the screen
   for (const who of ["Nguyễn Thị Ánh Tuyết", "Ольга Пономаренко", "Ελένη Παπαδοπούλου"]) {
     await name.fill(who);
     // This template sets the name in capitals.
-    await expect(card(page)).toContainText(new RegExp(who.slice(0, 3), "iu"));
+    await expect(card(page)).toContainText(new RegExp(who.slice(-3), "iu"));
     const { pages } = await printed(page);
     expect(letters(pages[0].words.map(({ text }) => text)), who).toBe(letters(await shown(page)));
     expect(pages[0].pictures, who).toEqual([]);
@@ -239,7 +239,7 @@ test.describe("on a phone", () => {
     const names = () => panel(page).locator(".layers li .layer-name").allTextContents();
     const order = await names();
     const [grip, below] = [await middle(panel(page).locator(".layer-grip").nth(0)), await middle(panel(page).locator(".layer-grip").nth(2))];
-    await finger(page, grip, { x: grip.x, y: below.y });
+    await finger(page, grip, { x: grip.x, y: below.y + 8 });
     await expect.poll(names).toEqual([order[1], order[2], order[0], ...order.slice(3)]);
     expect(problems).toEqual([]);
   });

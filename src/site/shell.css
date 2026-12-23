@@ -144,6 +144,10 @@
   font: 500 31px/1.1 var(--head);
   text-decoration: none;
 }
+/* The word for privacy is as long as the whole row. */
+:is(:lang(ru), :lang(uk)) .drawer a {
+  font-size: min(27px, 6.2vw);
+}
 /* No page, but another look of all of them. */
 .drawer .ld-design-row {
   margin-top: 12px;

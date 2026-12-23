@@ -86,12 +86,13 @@ function Drawer() {
     <section className="kept mat" aria-labelledby="kept-title">
       <div className="kept-words">
         <h2 id="kept-title">What lies in this browser right now</h2>
-        {cards?.length === 0 ? (
-          <p>No cards. As soon as you change one in the editor, it is kept here.</p>
+        {!cards?.length ? (
+          // The place is kept while the storage answers. Nothing is said before it has.
+          <p style={cards ? undefined : { visibility: "hidden" }}>No cards. As soon as you change one in the editor, it is kept here.</p>
         ) : (
           <>
             <p>These cards are read from the storage of your browser as you look at them. Nobody else can. Clearing removes them from the classic design as well.</p>
-            <button type="button" className="btn" onClick={() => void clear()} disabled={!cards}>
+            <button type="button" className="btn" onClick={() => void clear()}>
               Clear saved cards
             </button>
           </>
