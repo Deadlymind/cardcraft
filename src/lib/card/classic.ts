@@ -11,6 +11,9 @@ const STORE = "designs";
 /** For a browser whose storage does not answer. The editor has to open all the same. */
 const PATIENCE = 3000;
 
+/** Names of parts that only its cards have. They stand here so that nobody drops their translations as unused. */
+export const CLASSIC_PARTS = ["Logo diamond", "QR tile"];
+
 const nameOf = (name: string): string | null => {
   try {
     return localStorage.getItem(name);

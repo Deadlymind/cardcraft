@@ -1,4 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { CLASSIC_PARTS } from "./classic";
 import { collectColors, normalizeDesign, parseCards, patchElements, recolorDesign, removeElements, restack, serializeCards, serializeDesign, withSide } from "./ops";
 import { applyTemplate, clearCard, createDesign, EMPTY, getTemplate, hasSampleDetails, templateDesign, TEMPLATES } from "./templates";
 import type { Design } from "./types";
@@ -42,6 +44,14 @@ describe("a card stored by the first version", () => {
     expect(texts.map((el) => [el.kern, el.fit, el.initials])).toEqual([[undefined, undefined, undefined], [undefined, undefined, undefined]]);
     expect(design.look).toBeUndefined();
     expect(design.team).toBeUndefined();
+  });
+  it("still has names for its parts in every language", () => {
+    const files = readdirSync("public/locales");
+    expect(files.length).toBe(19);
+    for (const file of files) {
+      const words = JSON.parse(readFileSync(`public/locales/${file}`, "utf8")) as Record<string, string>;
+      expect(CLASSIC_PARTS.filter((name) => !words[name]), file).toEqual([]);
+    }
   });
   it("goes into a file and comes back", () => {
     const [back] = parseCards(serializeDesign(design));
