@@ -171,18 +171,20 @@
 
 /* The five editor tabs and the download dialog share narrow columns. */
 html:not([lang="en"]) :is(aside, [role="dialog"]) :is([data-slot="tabs-trigger"], [data-slot="button"]:not([aria-label])) {
-  min-width: 0;
+  min-width: min-content;
   height: auto;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: manual;
   line-height: 1.35;
   padding-block: 0.45rem;
 }
 html:not([lang="en"]) aside [data-slot="tabs-trigger"] {
   padding-inline: 2px;
-  hyphens: auto;
 }
+/* A tab with a long word is wider than its neighbours, so that no word breaks. */
 html:not([lang="en"]) aside [data-slot="tabs-list"] {
+  grid-template-columns: repeat(5, minmax(min-content, 1fr));
   align-items: stretch;
 }
 

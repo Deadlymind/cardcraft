@@ -225,3 +225,29 @@ html:not([lang="en"]) header:has(.ld-lang) [data-slot="button"][data-size="lg"]:
 .ld-missing .ld-lang span {
   display: inline;
 }
+
+/* Words in buttons and tabs stay whole in every language: a button is as wide as its longest word, and a tab in a row has its name on one line, as in English. Names that may be cut are left out. */
+html:not([lang="en"]) :where(
+    :is(button, .btn, [data-slot="button"], [data-slot="tabs-trigger"]):not([aria-label], .min-w-0, .truncate),
+    [data-slot="toggle-group-item"]:not([aria-label])
+  ) {
+  min-width: min-content;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+html:not([lang="en"]) [data-slot="tabs-list"]:not(.grid) > [data-slot="tabs-trigger"] {
+  flex-basis: auto;
+  min-width: max-content;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+html:not([lang="en"]) :where(label, summary, nav a) {
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+/* One word of eighteen letters is the headline of the privacy page in Russian. */
+@media (max-width: 440px) {
+  html:is([lang="ru"], [lang="uk"]) .site-article h1 {
+    font-size: clamp(29px, 9.2vw, 40px);
+  }
+}
