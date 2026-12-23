@@ -643,6 +643,15 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(.desk-side, .pre
   gap: 6px;
   margin-bottom: 14px;
 }
+/* "Wizytówka" stays whole. Where there is no room beside it, the size of the card stands below. */
+html:not([lang="en"]) .props > header[data-line] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+html:not([lang="en"]) .props > header[data-line] h2 {
+  overflow-wrap: break-word;
+}
 .props > header[data-line] {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
