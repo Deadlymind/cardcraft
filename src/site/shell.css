@@ -145,7 +145,7 @@
   text-decoration: none;
 }
 /* The word for privacy is as long as the whole row. */
-:is(:lang(ru), :lang(uk)) .drawer a {
+:is(:lang(ru), :lang(uk)) .drawer a:not(.ld-design-row) {
   font-size: min(27px, 6.2vw);
 }
 /* No page, but another look of all of them. */
