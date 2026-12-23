@@ -13,12 +13,15 @@ import { FIELD_KEYS, FIELD_LABELS, type Design, type FieldKey, type Team, uid } 
 import { desk, edit, put, undo } from "./store";
 
 /** A list to try it with. Nobody on it exists: the numbers and addresses are kept free for examples. */
-export const SAMPLE_LIST = `Name,Title,Phone,Email
-Mira Okafor,Studio lead,+1 (555) 010-0142,mira@fieldnote.example
-Anselm Brandt,Letterpress printer,+1 (555) 010-0143,anselm@fieldnote.example
-Yuki Harrow,Paper buyer,+1 (555) 010-0144,yuki@fieldnote.example
-Theodora Papadimitriou-Vance,Production manager,+1 (555) 010-0145,theodora@fieldnote.example
-Sol Reyes,Apprentice,+1 (555) 010-0146,sol@fieldnote.example`;
+export const sampleList = (): string =>
+  writeTable([
+    ["Name", "Title", "Phone", "Email"],
+    ["Mira Okafor", t("Studio lead"), "+1 (555) 010-0142", "mira@fieldnote.example"],
+    ["Anselm Brandt", t("Letterpress printer"), "+1 (555) 010-0143", "anselm@fieldnote.example"],
+    ["Yuki Harrow", t("Paper buyer"), "+1 (555) 010-0144", "yuki@fieldnote.example"],
+    ["Theodora Papadimitriou-Vance", t("Production manager"), "+1 (555) 010-0145", "theodora@fieldnote.example"],
+    ["Sol Reyes", t("Apprentice"), "+1 (555) 010-0146", "sol@fieldnote.example"],
+  ]);
 
 export const fieldNames = (columns: readonly FieldKey[]): string => listOf(columns.map((key) => t(FIELD_LABELS[key])));
 

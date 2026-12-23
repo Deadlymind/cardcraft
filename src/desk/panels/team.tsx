@@ -7,7 +7,7 @@ import { MOST_COPIES, newPerson, patchPerson, personName, type TeamChoice } from
 import { FIELD_LABELS, type FieldKey, type Person } from "@/lib/card/types";
 import { NumberField, TextField } from "@/ui/field";
 import { edit, put, undo, useDesk } from "../store";
-import { fieldNames, listAsCsv, readList, remarks, SAMPLE_LIST, takeList, useTeamCheck } from "../team";
+import { fieldNames, listAsCsv, readList, remarks, sampleList, takeList, useTeamCheck } from "../team";
 import { useView } from "../view";
 import { Columns } from "./columns";
 
@@ -75,7 +75,7 @@ function Paste({ onFile, onDone }: { onFile: () => void; onDone?: () => void }) 
           dir="auto"
           spellCheck={false}
           data-user-content=""
-          placeholder={"Mira Okafor\tStudio lead\tmira@fieldnote.example"}
+          placeholder={`Mira Okafor\t${t("Studio lead")}\tmira@fieldnote.example`}
           value={text}
           onChange={(event) => {
             setText(event.target.value);
@@ -178,7 +178,7 @@ export function TeamPanel({ onFile }: { onFile: () => void }) {
         <div className="panel-note">
           <UsersRound size={22} aria-hidden="true" />
           <p>No list at hand?</p>
-          <button type="button" className="plain" onClick={() => takeList(SAMPLE_LIST)}>
+          <button type="button" className="plain" onClick={() => takeList(sampleList())}>
             Try it with five made-up people
           </button>
         </div>

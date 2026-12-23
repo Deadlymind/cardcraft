@@ -22,7 +22,8 @@ export function templateDesign(id: string): Design {
     sampleFields: [...FIELD_KEYS],
     sampleName: true,
     id: `template-${t.id}`,
-    name: `${t.name} card`,
+    // Two of them are called a card already.
+    name: t.name.endsWith(" card") ? t.name : `${t.name} card`,
     template: t.id,
     sizeId: "us",
     width: t.vertical ? SHORT : LONG,

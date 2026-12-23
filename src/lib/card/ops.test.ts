@@ -139,6 +139,14 @@ describe("the templates", () => {
       if (template.details.email) expect(template.details.email, template.id).toMatch(/\.example$/);
     }
   });
+  it("give the card a name, and none of them twice the word card", () => {
+    const names = TEMPLATES.map(({ id }) => templateDesign(id).name);
+    expect(names).toContain("Engraved card");
+    expect(names).toContain("Loyalty card");
+    expect(names).toContain("Appointment card");
+    expect(names.filter((name) => !/^[A-Z][a-z]+ card$/.test(name))).toEqual([]);
+  });
+
   it("keep the details, the size and the team when another one is chosen", () => {
     const mine = { ...normalizeDesign(structuredClone(old), true)!, team: { columns: ["name" as const], people: [{ id: "p1", copies: 2, details: { name: "Jon" } }] } };
     const next = applyTemplate(mine, "bold");
