@@ -486,3 +486,11 @@
     max-width: none;
   }
 }
+
+/* The smallest phones: longer names of the papers stay on their sheets. */
+@container (max-width: 340px) {
+  :root:not([lang="en"]) .stack label:nth-of-type(n) {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+}
