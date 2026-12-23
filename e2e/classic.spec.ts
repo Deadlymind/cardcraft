@@ -1,7 +1,7 @@
 // Cards that people make in one design and look for in the other. Runs with both designs behind the real web server.
 import { expect, type Page, test } from "@playwright/test";
 import { bar, card, downloaded, message, panel, readPdf, state, windowOf } from "./bench";
-import { listen, open, stored } from "./both/steps";
+import { button, listen, open, shows, stored } from "./both/steps";
 import { png } from "./samples";
 
 /** Everything the classic design keeps, letter by letter. The places of the new one have names of their own. */
@@ -76,6 +76,26 @@ test("cards made in the classic design are there in the new one, and stay in bot
   expect(await classic(page)).toEqual(after);
   await open(page, "/editor/", "classic");
   await expect(fieldThere(page, "Card name")).toHaveValue("Ferry pass");
+  expect(faults).toEqual([]);
+});
+
+test("the button leaves open work in the classic design alone, and its last word comes along", async ({ page, context }) => {
+  const faults = listen(page);
+  await open(page, "/editor/", "classic");
+  const name = fieldThere(page, "Card name");
+  await name.fill("Last word");
+  // At once. The classic design saves half a second later, and whoever left it in the same tab would lose the word.
+  const opened = context.waitForEvent("page");
+  await button(page, "classic").filter({ visible: true }).first().click();
+  const beside = await opened;
+  await shows(beside, "new");
+  expect(new URL(beside.url()).pathname).toBe("/editor/");
+  await shows(page, "classic");
+  await expect(name).toHaveValue("Last word");
+  // Here no tab counts as hidden, so the card is saved by the clock, and the other tab may have been faster.
+  await expect.poll(() => cardsThere(page)).toContain("Last word");
+  await beside.reload();
+  await expect(beside.getByLabel("Card name")).toHaveValue("Last word");
   expect(faults).toEqual([]);
 });
 
